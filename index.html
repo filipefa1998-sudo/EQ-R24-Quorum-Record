@@ -637,8 +637,11 @@
       <div class="hintline no-print">Whole-quorum numbers for the presidency and ward council. Tap any card to open that list of brethren; tap a name to open his page.</div>
       <div id="reviewHeader" class="rv-printhead"></div>
       <div class="sectlabel">Ordinance Path</div><div class="grid" id="cardsPath"></div>
+      <div class="sectlabel">Next Ordinance — Every Step</div><div class="grid" id="cardsNext"></div>
+      <div class="sectlabel">Married Brethren</div><div class="grid" id="cardsMarried"></div>
+      <div class="sectlabel">Single Brethren</div><div class="grid" id="cardsSingle"></div>
+      <div class="sectlabel">Priesthood Status</div><div class="grid" id="cardsPriest"></div>
       <div class="sectlabel">Roster &amp; Records</div><div class="grid" id="cardsRoster"></div>
-      <div class="sectlabel">Priesthood Progression</div><div class="grid" id="cardsPriest"></div>
       <div class="sectlabel">Temple &amp; Ordinances</div><div class="grid" id="cardsTemple"></div>
       <div class="sectlabel">Flags &amp; Follow-Up</div><div class="grid" id="cardsFlags"></div>
       <div class="sectlabel" style="margin-top:30px">Ward Council Report</div>
@@ -1126,6 +1129,13 @@ function recordsStage(p){
 
 /* ===================== DASHBOARD ===================== */
 function cnt(fn){ return data.filter(fn).length; }
+const KF={};
+function syncKpiFilters(){
+  const sel=$("filter"); let og=$("kpiOptGroup");
+  if(!og){ og=document.createElement("optgroup"); og.id="kpiOptGroup"; og.label="From Reports"; sel.appendChild(og); }
+  const have={}; Array.prototype.forEach.call(og.children,function(o){ have[o.value]=1; });
+  Object.keys(KF).forEach(function(id){ if(!have[id]){ const o=document.createElement("option"); o.value=id; o.textContent=KF[id].label; og.appendChild(o); } });
+}
 function renderDash(){
   const inPrep=function(p){ return p.templePrep==="Enrolled"||p.templePrep==="Attending"||p.templePrep==="Attended — Not Complete"; };
   const outreach=function(p){ if(p.templePrep!=="Enrolled"&&p.templePrep!=="Attending") return false; if(!p.templeLastAttended) return true; const ds=daysSince(p.templeLastAttended); return ds!==null&&ds>STALE_DAYS; };
@@ -1134,14 +1144,50 @@ function renderDash(){
     ["In Ward Boundaries",cnt(function(p){return p.boundaries==="Yes";}),"","inbound"],
     ["Records Moved Out of Ward",cnt(movedOut),"alert","outbound"],
     ["Records: Transfer Pending",cnt(function(p){return p.boundaries==="No"&&p.homeTransfer!=="Records transferred";}),"alert","transfer"],
-    ["Currently Serving Missions",cnt(function(p){return p.mission==="Currently serving";}),"info","mission"]
+    ["Currently Serving Missions",cnt(function(p){return p.mission==="Currently serving";}),"info","mission"],
+    ["Marital Status Not Set",cnt(function(p){return !p.marital;}),"","maritalunset"]
   ];
-  const priest=[
-    ["Elders",cnt(function(p){return p.office==="Elder";}),"","elder"],
-    ["High Priests",cnt(function(p){return p.office==="High Priest";}),"","highpriest"],
-    ["Prospective Elders",cnt(function(p){return p.office==="Prospective Elder";}),"info","prospect"],
-    ["Need Priesthood Advancement",cnt(needAdvance),"info","advance"]
+  // ---- detailed KPI cards (each one opens its own list in Brethren) ----
+  function K(id,label,fn,cls){ KF[id]={label:label,fn:fn}; return [label,cnt(fn),cls||"",id]; }
+  const lessAct=function(p){ return p.activity==="Less-Active"||p.activity==="Inactive"; };
+  const married=function(p){ return p.marital==="Married"; };
+  const single=function(p){ return isSingle(p); };
+  const nextC=PATH.concat(["Other"]).map(function(o){
+    return K("k_next_"+o,o==="Temple Recommend — Baptisms for the Dead"?"Temple Baptisms (limited-use)":o,function(p){ return p.nextOrdinance===o; },o===ANYTIME?"":"info");
+  }).concat([K("k_next_none","No Next Ordinance Set",function(p){ return !onPath(p); },"")]);
+  const marC=[
+    K("k_m_all","Married — Total",married,""),
+    K("k_m_path","Married — On the Path",function(p){ return married(p)&&onPath(p); },"info"),
+    K("k_m_notsealed","Married — Not Sealed",marriedNotSealed,"alert"),
+    K("k_m_sealed","Married — Sealed",function(p){ return married(p)&&!!doneOrds(p)["Sealing — Spouse"]; },""),
+    K("k_m_sealnext","Married — Sealing Is Next",function(p){ return married(p)&&p.nextOrdinance==="Sealing — Spouse"; },"info"),
+    K("k_m_less","Married — Less-Active",function(p){ return married(p)&&lessAct(p); },"alert"),
+    K("k_m_exp","Married — Recommend Expired",function(p){ return married(p)&&p.recommend==="Expired"; },"alert"),
+    K("k_m_never","Married — Never Held Recommend",function(p){ return married(p)&&p.recommend==="Never Held"; },""),
+    K("k_m_actexp","Married — Active, No Current Recommend",function(p){ return married(p)&&isActiveVal(p.activity)&&p.recommend!=="Current"; },"alert")
   ];
+  const sinC=[
+    K("k_s_all","Single — Total",single,""),
+    K("k_s_path","Single — On the Path",function(p){ return single(p)&&onPath(p); },"info"),
+    K("k_s_never","Single — Never Married",function(p){ return p.marital==="Single — never married"; },""),
+    K("k_s_never_path","Never Married — On the Path",function(p){ return p.marital==="Single — never married"&&onPath(p); },"info"),
+    K("k_s_div","Single — Divorced",function(p){ return p.marital==="Single — divorced"; },""),
+    K("k_s_div_path","Divorced — On the Path",function(p){ return p.marital==="Single — divorced"&&onPath(p); },"info"),
+    K("k_s_wid","Widowed",function(p){ return p.marital==="Widowed"; },""),
+    K("k_s_endowed","Single — Endowed",endowedSingle,"info"),
+    K("k_s_less","Single — Less-Active",function(p){ return single(p)&&lessAct(p); },"alert"),
+    K("k_s_actexp","Single — Active, Recommend Expired",function(p){ return single(p)&&isActiveVal(p.activity)&&p.recommend==="Expired"; },"alert"),
+    K("k_s_exp","Single — Recommend Expired (all)",function(p){ return single(p)&&p.recommend==="Expired"; },"")
+  ];
+  const priest=OPTS.office.map(function(o){
+    return K("k_off_"+o,o==="High Priest"?"High Priests":(o==="Unordained"?"Unordained":o+"s"),function(p){ return p.office===o; },o==="Unordained"||o==="Prospective Elder"?"info":"");
+  }).concat([
+    K("k_off_none","Office Not Set",function(p){ return !p.office; },""),
+    ["Need Priesthood Advancement",cnt(needAdvance),"info","advance"],
+    K("k_off_ap_next","Working Toward Aaronic",function(p){ return p.nextOrdinance==="Aaronic Priesthood"; },"info"),
+    K("k_off_mp_next","Working Toward Melchizedek",function(p){ return p.nextOrdinance==="Melchizedek Priesthood"; },"info")
+  ]);
+  syncKpiFilters();
   const temple=[
     ["Need Temple Ordinance",cnt(needTemple),"info","temple"],
     ["Active w/ Expired Recommend",cnt(function(p){return isActiveVal(p.activity)&&p.recommend==="Expired";}),"alert","expired"],
@@ -1166,13 +1212,10 @@ function renderDash(){
     ["Need Contact (21+ days)",cnt(needsContact),"alert","stalled"],
     ["No Next Ordinance Set",cnt(function(p){return !onPath(p);}),"","nostep"],
     ["Contacts Logged (30 days)",c30,"info","go:week"],
-    ["Married — Not Yet Sealed",cnt(marriedNotSealed),"alert","marriednotsealed"],
-    ["Endowed & Single",cnt(endowedSingle),"info","endowedsingle"],
-    ["Marital Status Not Set",cnt(function(p){return !p.marital;}),"","maritalunset"],
     ["Contacts This Week (done / planned)",wk.filter(function(x){return x.it.done;}).length+" / "+wk.length,"","go:week"]
   ];
   function fill(id,arr){ $(id).innerHTML=arr.map(function(c){ return '<div class="stat '+c[2]+'" data-filter="'+c[3]+'"><div class="n">'+c[1]+'</div><div class="l">'+c[0]+'</div></div>'; }).join(""); }
-  fill("cardsPath",pathC); fill("cardsRoster",roster); fill("cardsPriest",priest); fill("cardsTemple",temple); fill("cardsFlags",flags);
+  fill("cardsPath",pathC); fill("cardsNext",nextC); fill("cardsMarried",marC); fill("cardsSingle",sinC); fill("cardsRoster",roster); fill("cardsPriest",priest); fill("cardsTemple",temple); fill("cardsFlags",flags);
   $("updatedNote").textContent=data.length?(data.length+" brethren on record"):"No brethren entered yet";
 }
 $("view-reports").addEventListener("click", function(e){
@@ -1219,7 +1262,7 @@ function passesFilter(p,f){
     case "mp": return p.nextOrdinance==="Melchizedek Priesthood";
     case "pb": return p.nextOrdinance==="Patriarchal Blessing";
     case "bapt": return p.nextOrdinance==="Temple Recommend — Baptisms for the Dead";
-    default: return true;
+    default: return KF[f]?KF[f].fn(p):true;
   }
 }
 /* ---- Column header filters (Excel-style) ---- */
