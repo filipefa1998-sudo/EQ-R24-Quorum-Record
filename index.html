@@ -300,6 +300,9 @@
   .qa button:hover{background:var(--gold-soft)}
   .gdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle;flex:0 0 9px}
   .stale{color:var(--danger) !important;font-weight:700}
+  .mtag{background:#f1ecf4;color:#6e4a66;border-radius:20px;padding:1px 8px;font-size:10.5px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+  .mtag.single{background:#e8f0f7;color:#365a8c}
+  .mtag.notsealed{background:#f7ecdc;color:#8a5a1d}
   .tagready{background:#e4f1ea;color:var(--ok);border-radius:20px;padding:1px 8px;font-size:10.5px;font-weight:700;letter-spacing:.3px}
   .ring text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-weight:700}
 
@@ -550,7 +553,11 @@
           <option value="ready">Ready to schedule</option>
           <option value="onpath">On the ordinance path</option>
           <option value="nostep">No next ordinance set</option>
+          <option value="ap">Next ordinance: Aaronic Priesthood</option>
           <option value="mp">Next ordinance: Melchizedek Priesthood</option>
+          <option value="marriednotsealed">Married — not yet sealed</option>
+          <option value="endowedsingle">Endowed &amp; single (never married, divorced, widowed)</option>
+          <option value="maritalunset">Marital status not set</option>
           <option value="pb">Next ordinance: Patriarchal Blessing</option>
           <option value="bapt">Next ordinance: Baptisms (limited-use)</option>
           <option value="flagged">Has follow-up flag</option>
@@ -811,7 +818,8 @@ const OPTS = {
   recommend:["Current","Expired","Never Held","N/A"],
   recommendType:["Full","Limited-Use","None"],
   templePrep:["Not Enrolled","Enrolled","Attending","Attended — Not Complete","Completed"],
-  nextOrdinance:["None","Melchizedek Priesthood","Patriarchal Blessing","Temple Recommend — Baptisms for the Dead","Endowment","Sealing — Spouse","Sealing — Family","Other"],
+  marital:["Married","Single — never married","Single — divorced","Widowed"],
+  nextOrdinance:["None","Aaronic Priesthood","Melchizedek Priesthood","Patriarchal Blessing","Temple Recommend — Baptisms for the Dead","Endowment","Sealing — Spouse","Sealing — Family","Other"],
   mission:["Not serving","Currently serving","Recently returned"],
   wardMission:["None","Ward Mission Leader","Ward Missionary"],
   calling:["No Calling","Elders Quorum President","Elders Quorum 1st Counselor","Elders Quorum 2nd Counselor","Elders Quorum Secretary","Elders Quorum Assistant Secretary","Elders Quorum Ministering Secretary","Elders Quorum Activities Coordinator","Elders Quorum Assistant Activities Coordinator","Elders Quorum Activity Committee Member","Elders Quorum Service Coordinator","Elders Quorum Assistant Service Coordinator","Elders Quorum Service Committee Member","Sunday School Teacher","Primary Teacher","Music Coordinator","Bishop","1st Counselor Bishopric","2nd Counselor Bishopric","Ward Executive Secretary","Ward Assistant Executive Secretary","Ward Clerk","Ward Assistant Clerk — Membership","Ward Assistant Clerk — Finance"],
@@ -836,12 +844,13 @@ const CONFIG_ID="__config";
 const GROUP_COLORS=["#b0893a","#365a8c","#3f7d5a","#8a5a7a","#a0663f","#4f86a8","#b85c6e","#5b7f6e"];
 let config={groups:[],presidency:[],goal:12,goalYear:new Date().getFullYear()};
 let configLoaded=false;
-const PATH=["Melchizedek Priesthood","Temple Recommend — Baptisms for the Dead","Endowment","Sealing — Spouse","Sealing — Family","Patriarchal Blessing"];
+const PATH=["Aaronic Priesthood","Melchizedek Priesthood","Temple Recommend — Baptisms for the Dead","Endowment","Sealing — Spouse","Sealing — Family","Patriarchal Blessing"];
 const ANYTIME="Patriarchal Blessing";
-const PATH_SHORT={"Melchizedek Priesthood":"Melchizedek Priesthood","Patriarchal Blessing":"Patriarchal Blessing","Temple Recommend — Baptisms for the Dead":"Temple Baptisms","Endowment":"Endowment","Sealing — Spouse":"Sealing — Spouse","Sealing — Family":"Sealing — Family","Other":"Other Goal"};
-const STONE_LABEL={"Melchizedek Priesthood":"Melchizedek Priesthood","Patriarchal Blessing":"Patriarchal Blessing","Temple Recommend — Baptisms for the Dead":"Temple Baptisms","Endowment":"Endowment","Sealing — Spouse":"Sealed to Spouse","Sealing — Family":"Family Sealing"};
-const ORD_COLOR={"Melchizedek Priesthood":"#365a8c","Patriarchal Blessing":"#5b7f6e","Temple Recommend — Baptisms for the Dead":"#4f86a8","Endowment":"#b0893a","Sealing — Spouse":"#8a5a7a","Sealing — Family":"#a0663f","Other":"#6d7180"};
+const PATH_SHORT={"Aaronic Priesthood":"Aaronic Priesthood","Melchizedek Priesthood":"Melchizedek Priesthood","Patriarchal Blessing":"Patriarchal Blessing","Temple Recommend — Baptisms for the Dead":"Temple Baptisms","Endowment":"Endowment","Sealing — Spouse":"Sealing — Spouse","Sealing — Family":"Sealing — Family","Other":"Other Goal"};
+const STONE_LABEL={"Aaronic Priesthood":"Aaronic Priesthood","Melchizedek Priesthood":"Melchizedek Priesthood","Patriarchal Blessing":"Patriarchal Blessing","Temple Recommend — Baptisms for the Dead":"Temple Baptisms","Endowment":"Endowment","Sealing — Spouse":"Sealed to Spouse","Sealing — Family":"Family Sealing"};
+const ORD_COLOR={"Aaronic Priesthood":"#6b8fb5","Melchizedek Priesthood":"#365a8c","Patriarchal Blessing":"#5b7f6e","Temple Recommend — Baptisms for the Dead":"#4f86a8","Endowment":"#b0893a","Sealing — Spouse":"#8a5a7a","Sealing — Family":"#a0663f","Other":"#6d7180"};
 const STEPS={
+  "Aaronic Priesthood":["Taught about the Aaronic Priesthood and its duties","Interview with the bishop","Sustained in sacrament meeting","Ordained (deacon, teacher, or priest)"],
   "Melchizedek Priesthood":["Taught the oath and covenant of the priesthood","Interview with the bishop","Interview with a stake presidency member","Sustained in a stake meeting","Ordained an elder"],
   "Patriarchal Blessing":["Taught what a patriarchal blessing is","Interview with a bishopric member","Recommend for the blessing issued","Appointment set with the stake patriarch","Blessing received"],
   "Temple Recommend — Baptisms for the Dead":["Invited to go to the temple","Interview with a bishopric member","Limited-use recommend issued","Family names prepared (optional)","Temple trip scheduled","Attended the temple"],
@@ -851,8 +860,9 @@ const STEPS={
   "Other":["Goal written down","First step taken","Completed"]
 };
 const ORD_TO_MILESTONE={"Temple Recommend — Baptisms for the Dead":"Limited-Use Recommend (Baptisms)"};
-const MILESTONE_TO_ORD={"Melchizedek Priesthood":"Melchizedek Priesthood","Patriarchal Blessing":"Patriarchal Blessing","Limited-Use Recommend (Baptisms)":"Temple Recommend — Baptisms for the Dead","Temple Recommend (Full)":"Endowment","Endowment":"Endowment","Sealing — Spouse":"Sealing — Spouse","Sealing — Family":"Sealing — Family"};
+const MILESTONE_TO_ORD={"Aaronic Priesthood":"Aaronic Priesthood","Melchizedek Priesthood":"Melchizedek Priesthood","Patriarchal Blessing":"Patriarchal Blessing","Limited-Use Recommend (Baptisms)":"Temple Recommend — Baptisms for the Dead","Temple Recommend (Full)":"Endowment","Endowment":"Endowment","Sealing — Spouse":"Sealing — Spouse","Sealing — Family":"Sealing — Family"};
 const DOCTRINE={
+  "Aaronic Priesthood":["Restoration of the Aaronic Priesthood","Duties of the Aaronic Priesthood","Preparing for the Melchizedek Priesthood"],
   "Melchizedek Priesthood":["Oath and covenant of the priesthood","Priesthood power and blessings","Ministering through the priesthood"],
   "Patriarchal Blessing":["Purpose of a patriarchal blessing","The Abrahamic covenant and lineage","Personal revelation"],
   "Temple Recommend — Baptisms for the Dead":["Redemption of the dead","Family history and the temple","Being worthy to enter the temple"],
@@ -916,6 +926,17 @@ function needsContact(p){
   if(!onPath(p) || p.mission==="Currently serving" || p.boundaries==="No") return false;
   const lc=lastContact(p); if(!lc) return true; const d=daysAgo(lc); return d!==null && d>STALE_DAYS;
 }
+function isSingle(p){ return !!p.marital && p.marital!=="Married"; }
+function isEndowed(p){ return !!doneOrds(p)["Endowment"]; }
+function marriedNotSealed(p){ return p.marital==="Married" && !doneOrds(p)["Sealing — Spouse"]; }
+function endowedSingle(p){ return isSingle(p) && isEndowed(p); }
+function maritalTag(p){
+  if(!p.marital) return "";
+  if(endowedSingle(p)) return '<span class="mtag single">Endowed · '+esc(p.marital.replace("Single — ","single, "))+'</span>';
+  if(marriedNotSealed(p)) return '<span class="mtag notsealed">Married · not sealed</span>';
+  if(p.marital==="Married") return '<span class="mtag">Married · sealed</span>';
+  return '<span class="mtag">'+esc(p.marital)+'</span>';
+}
 function stepsFor(o){ return STEPS[o]||STEPS.Other; }
 function stepDone(p,o,i){
   const s=(p.steps&&p.steps[o])||{};
@@ -934,6 +955,7 @@ function doneOrds(p){
   const s={}; (p.done||[]).forEach(function(o){ s[o]=1; });
   ledger.forEach(function(e){ if(e.kind==="meeting"||e.brotherId!==p.id) return; const o=MILESTONE_TO_ORD[e.milestone]; if(o) s[o]=1; });
   if(p.office==="Elder"||p.office==="High Priest") s["Melchizedek Priesthood"]=1;
+  if(["Deacon","Teacher","Priest"].indexOf(p.office)>=0) s["Aaronic Priesthood"]=1;
   if(p.recommend==="Current" && p.recommendType==="Full"){ s["Temple Recommend — Baptisms for the Dead"]=1; s["Endowment"]=1; }
   if(p.recommend==="Current" && p.recommendType==="Limited-Use") s["Temple Recommend — Baptisms for the Dead"]=1;
   // later ordinances imply the earlier ones (patriarchal blessing can come at any time)
@@ -941,11 +963,12 @@ function doneOrds(p){
   if(s["Endowment"]){ s["Temple Recommend — Baptisms for the Dead"]=1; s["Melchizedek Priesthood"]=1; }
   (p.notDone||[]).forEach(function(o){ delete s[o]; });
   (p.done||[]).forEach(function(o){ s[o]=1; });
+  if(s["Melchizedek Priesthood"]) s["Aaronic Priesthood"]=1;
   return s;
 }
 function suggestNext(p){
   const d=doneOrds(p);
-  for(let i=0;i<PATH.length;i++){ const o=PATH[i]; if(o==="Sealing — Family") continue; if(!d[o]) return o; }
+  for(let i=0;i<PATH.length;i++){ const o=PATH[i]; if(o==="Sealing — Family") continue; if(o==="Sealing — Spouse" && isSingle(p)) continue; if(!d[o]) return o; }
   return "";
 }
 function nextPlanned(p){
@@ -1143,6 +1166,9 @@ function renderDash(){
     ["Need Contact (21+ days)",cnt(needsContact),"alert","stalled"],
     ["No Next Ordinance Set",cnt(function(p){return !onPath(p);}),"","nostep"],
     ["Contacts Logged (30 days)",c30,"info","go:week"],
+    ["Married — Not Yet Sealed",cnt(marriedNotSealed),"alert","marriednotsealed"],
+    ["Endowed & Single",cnt(endowedSingle),"info","endowedsingle"],
+    ["Marital Status Not Set",cnt(function(p){return !p.marital;}),"","maritalunset"],
     ["Contacts This Week (done / planned)",wk.filter(function(x){return x.it.done;}).length+" / "+wk.length,"","go:week"]
   ];
   function fill(id,arr){ $(id).innerHTML=arr.map(function(c){ return '<div class="stat '+c[2]+'" data-filter="'+c[3]+'"><div class="n">'+c[1]+'</div><div class="l">'+c[0]+'</div></div>'; }).join(""); }
@@ -1160,7 +1186,7 @@ function badge(val,map){ return '<span class="badge '+(map[val]||"b-grey")+'">'+
 const recMap={"Current":"b-ok","Expired":"b-danger","Never Held":"b-grey","N/A":"b-grey"};
 const actMap={"Active":"b-ok","Semi-Active":"b-warn","Less-Active":"b-warn","Inactive":"b-grey","New Move-In":"b-info"};
 const prepMap={"Completed":"b-ok","Attending":"b-info","Enrolled":"b-info","Attended — Not Complete":"b-warn","Not Enrolled":"b-grey"};
-const ordMap={"Endowment":"b-gold","Sealing — Spouse":"b-gold","Sealing — Family":"b-gold","Patriarchal Blessing":"b-gold","Temple Recommend — Baptisms for the Dead":"b-info","Melchizedek Priesthood":"b-info","Priesthood Advancement":"b-info","Other":"b-info","None":"b-grey"};
+const ordMap={"Aaronic Priesthood":"b-info","Endowment":"b-gold","Sealing — Spouse":"b-gold","Sealing — Family":"b-gold","Patriarchal Blessing":"b-gold","Temple Recommend — Baptisms for the Dead":"b-info","Melchizedek Priesthood":"b-info","Priesthood Advancement":"b-info","Other":"b-info","None":"b-grey"};
 const offMap={"Elder":"b-ok","High Priest":"b-ok","Prospective Elder":"b-info"};
 
 function passesFilter(p,f){
@@ -1183,6 +1209,10 @@ function passesFilter(p,f){
     case "elder": return p.office==="Elder";
     case "highpriest": return p.office==="High Priest";
     case "stalled": return needsContact(p);
+    case "marriednotsealed": return marriedNotSealed(p);
+    case "endowedsingle": return endowedSingle(p);
+    case "ap": return p.nextOrdinance==="Aaronic Priesthood";
+    case "maritalunset": return !p.marital;
     case "ready": return isReady(p);
     case "onpath": return onPath(p);
     case "nostep": return !onPath(p);
@@ -1304,7 +1334,7 @@ function renderRoster(){
   body.querySelectorAll("tr").forEach(function(tr){ tr.addEventListener("click", function(){ openProfile(tr.dataset.id); }); });
   $("bcards").innerHTML=rows.map(function(p){
     const g=groupOf(p), pr=progress(p), fl=computeFlags(p), nc=needsContact(p);
-    return '<div class="bcard" data-id="'+esc(p.id)+'"><div class="bx"><div class="nm2">'+esc(p.name||"—")+'</div>'+
+    return '<div class="bcard" data-id="'+esc(p.id)+'"><div class="bx"><div class="nm2">'+esc(p.name||"—")+' '+maritalTag(p)+'</div>'+
       '<div class="meta">'+(g?'<span><i class="gdot" style="background:'+esc(g.color)+'"></i>'+esc(g.name)+'</span>':'<span>Unassigned</span>')+
       '<span>· '+esc(p.office||"—")+'</span>'+(fl.length?'<span class="badge b-danger">&#9873; '+fl.length+'</span>':'')+'</div>'+
       '<div class="meta">'+ordBadge(p)+'<span class="'+(nc?'stale':'')+'">'+esc(contactText(p))+'</span></div></div>'+
@@ -1314,7 +1344,7 @@ function renderRoster(){
 $("bcards").addEventListener("click", function(e){ const c=e.target.closest(".bcard[data-id]"); if(c) openProfile(c.dataset.id); });
 $("search").addEventListener("input", renderRoster);
 $("filter").addEventListener("change", renderRoster);
-const CHIP_DEFS=[["all","All"],["stalled","Needs contact"],["ready","Ready to schedule"],["mp","Melchizedek"],["endow","Endowment"],["sealing","Sealing"],["recinactive","Needs recommend"],["flagged","Flagged"],["nostep","No next step"]];
+const CHIP_DEFS=[["all","All"],["stalled","Needs contact"],["ready","Ready to schedule"],["ap","Aaronic"],["mp","Melchizedek"],["endow","Endowment"],["sealing","Sealing"],["marriednotsealed","Married, not sealed"],["endowedsingle","Endowed & single"],["recinactive","Needs recommend"],["flagged","Flagged"],["nostep","No next step"]];
 function renderChips(){
   const f=$("filter").value;
   const pool=data.filter(inCurGroup);
@@ -1356,12 +1386,12 @@ $("csvRosterBtn").addEventListener("click", function(){
   const rows=currentRosterRows();
   if(!rows.length){ alert("No brethren in this section to export."); return; }
   function cell(v){ v=(v==null?"":String(v)); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
-  const head=["Name","Phone","Group","Counselor","Last Contact","Boundaries","Records","Activity","Office","Next Office","Recommend","Recommend Type","Renewal","Temple Prep","Next Ordinance","Steps Done","Target Date","Mission","Calling","Focus 5","Flags","Notes"];
+  const head=["Name","Phone","Marital Status","Group","Counselor","Last Contact","Boundaries","Records","Activity","Office","Next Office","Recommend","Recommend Type","Renewal","Temple Prep","Next Ordinance","Steps Done","Target Date","Mission","Calling","Focus 5","Flags","Notes"];
   const lines=[head.join(",")].concat(rows.map(function(p){
     const rf=renewalFlag(p), rs=recordsStage(p);
     const fl=computeFlags(p).map(function(x){return x.t;}).join(" • ");
     return [
-      p.name||"", p.phone||"", (groupOf(p)||{}).name||"", (groupOf(p)||{}).counselor||"", lastContact(p)||"",
+      p.name||"", p.phone||"", p.marital||"", (groupOf(p)||{}).name||"", (groupOf(p)||{}).counselor||"", lastContact(p)||"",
       p.boundaries||"", rs.t||"", p.activity||"", p.office||"",
       (needAdvance(p)?p.nextOffice:"") , p.recommend||"", p.recommendType||"",
       rf.t||"", p.templePrep||"", p.nextOrdinance||"", (onPath(p)?progress(p).done+"/"+progress(p).total:""), p.ordTarget||"", p.mission||"",
@@ -1406,6 +1436,8 @@ function narrate(p){
   if(p.calling && p.calling!=="No Calling") s.push("He serves as "+p.calling+".");
   if(p.wardMission && p.wardMission!=="None") s.push("Ward mission calling: "+p.wardMission+".");
   if(needAdvance(p)) s.push("Advancement goal: "+p.nextOffice+(p.nextSteps?" — "+p.nextSteps:"")+".");
+  if(endowedSingle(p)) s.push("He is endowed and "+p.marital.replace("Single — ","single, ").toLowerCase()+".");
+  else if(marriedNotSealed(p)) s.push("He is married but not yet sealed to his wife.");
   if(p.templePrep && p.templePrep!=="Not Enrolled"){ let tp="Temple prep class: "+p.templePrep.toLowerCase(); if(p.templeLastAttended) tp+=" (last attended "+fmtDate(p.templeLastAttended)+")"; s.push(tp+"."); }
   if(p.notes) s.push("Notes: "+p.notes);
   return s.join(" ");
@@ -1528,7 +1560,7 @@ function area(key,v){ return '<textarea id="m_'+key+'" data-k="'+key+'">'+esc(v|
 function fld(label,inner,full){ return '<div class="fld'+(full?' full':'')+'"><label>'+label+'</label>'+inner+'</div>'; }
 function buildModal(p){
   modalBody.innerHTML=
-    '<div class="wzsec"><div class="secgrid">'+fld("Full Name",txt("name",p.name))+fld("Phone",txt("phone",p.phone))+fld("Calling",'<input type="text" id="m_calling" data-k="calling" list="callingList" placeholder="Type or pick a calling" value="'+esc(p.calling||"")+'">')+fld("Group",groupSelect(p.groupId))+fld("Full-Time Mission",sel("mission",OPTS.mission,p.mission))+fld("Ward Mission Calling",sel("wardMission",OPTS.wardMission,p.wardMission))+fld("On the Focus 5 List?",sel("focus5",OPTS.focus5,p.focus5),true)+'</div></div>'+
+    '<div class="wzsec"><div class="secgrid">'+fld("Full Name",txt("name",p.name))+fld("Phone",txt("phone",p.phone))+fld("Calling",'<input type="text" id="m_calling" data-k="calling" list="callingList" placeholder="Type or pick a calling" value="'+esc(p.calling||"")+'">')+fld("Group",groupSelect(p.groupId))+fld("Marital Status",sel("marital",OPTS.marital,p.marital))+fld("Full-Time Mission",sel("mission",OPTS.mission,p.mission))+fld("Ward Mission Calling",sel("wardMission",OPTS.wardMission,p.wardMission))+fld("On the Focus 5 List?",sel("focus5",OPTS.focus5,p.focus5),true)+'</div></div>'+
     '<div class="wzsec"><h4>1 · Boundaries</h4><div class="hint">Are they within the ward boundaries?</div><div class="secgrid">'+
       fld("In Ward Boundaries", sel("boundaries",OPTS.boundaries,p.boundaries))+
       '<div class="cond hidden" id="condOut"><div class="secgrid">'+
@@ -1539,7 +1571,7 @@ function buildModal(p){
       '<div class="cond hidden" id="condIn"><div class="secgrid">'+
         fld("Active?", sel("activity",OPTS.activity,p.activity))+
         '<div class="cond hidden" id="condActive"><div class="secgrid">'+'<div class="stepnote">Active → confirm his temple recommend in section 3.</div></div></div>'+
-        '<div class="cond hidden" id="condNotActive"><div class="secgrid">'+'<div class="stepnote">Not active → guide toward the next ordinance below (Melchizedek Priesthood → limited recommend for baptisms for the dead → patriarchal blessing → endowment).</div></div></div>'+
+        '<div class="cond hidden" id="condNotActive"><div class="secgrid">'+'<div class="stepnote">Not active → guide toward the next ordinance below (Aaronic Priesthood → Melchizedek Priesthood → limited-use recommend for baptisms for the dead → endowment → sealing; patriarchal blessing at any time).</div></div></div>'+
         fld("Next Ordinance Needed", sel("nextOrdinance",OPTS.nextOrdinance,p.nextOrdinance))+
         fld("Target Date", dat("ordTarget",p.ordTarget))+
         '<div class="stepnote">Choose the next saving ordinance to work toward — applies whether he is active or less-active.</div>'+
@@ -1772,7 +1804,7 @@ function weekItems(off,list){
 function pcard(p){
   const g=groupOf(p), pr=progress(p), nc=needsContact(p), nx=nextPlanned(p), rd=isReady(p);
   return '<div class="pcard'+(rd?' ready':'')+'" data-pid="'+esc(p.id)+'"><div>'+
-    '<div class="nm2">'+esc(p.name||"—")+(rd?'<span class="tagready">READY</span>':'')+'</div>'+
+    '<div class="nm2">'+esc(p.name||"—")+(rd?'<span class="tagready">READY</span>':'')+maritalTag(p)+'</div>'+
     '<div class="meta">'+(g?'<span><i class="gdot" style="background:'+esc(g.color)+'"></i>'+esc(g.name)+(g.counselor?' · '+esc(g.counselor):'')+'</span>':'<span>Unassigned</span>')+'</div>'+
     '<div class="meta">'+(p.ordTarget?'<span>Target '+esc(shortDate(p.ordTarget))+'</span>':'')+'<span class="'+(nc?'stale':'')+'">'+(lastContact(p)?'Contact '+esc(contactText(p).toLowerCase()):'No contact logged')+'</span></div>'+
     (nx?'<div class="meta"><span><i class="lb" style="background:'+laneColor(nx.lane)+'">'+esc(nx.lane)+'</i>'+esc(dayName(nx.date))+' '+esc(shortDate(nx.date))+(nx.who?' · '+esc(nx.who):'')+'</span></div>':'')+
@@ -1998,14 +2030,15 @@ function renderProfile(){
   const body=$("profBody"), keep=body.scrollTop;
   const g=groupOf(p), d=doneOrds(p), o=p.nextOrdinance, cur=onPath(p);
   $("profName").textContent=p.name||"—";
-  $("profSub").textContent=[p.office,p.activity,(p.calling&&p.calling!=="No Calling")?p.calling:"",g?g.name+(g.counselor?" · "+g.counselor:""):""].filter(Boolean).join(" · ");
+  $("profSub").textContent=[p.office,p.activity,p.marital||"",(p.calling&&p.calling!=="No Calling")?p.calling:"",g?g.name+(g.counselor?" · "+g.counselor:""):""].filter(Boolean).join(" · ");
   let h='<div class="psec"><div class="pacts">'+
     (p.phone?'<a href="tel:'+esc(p.phone.replace(/[^\d+]/g,""))+'">Call</a><a href="sms:'+esc(p.phone.replace(/[^\d+]/g,""))+'">Text</a>':'')+
     '<button data-pa="contact">Log contact</button><button data-pa="plan">Plan a contact</button></div></div>';
   // path
   h+='<div class="psec"><h4>Covenant Path</h4><div class="pathline">'+PATH.map(function(x,i){
       const cls=(d[x]?"done":(x===o?"cur":""))+(x===ANYTIME?" any":"");
-      return '<div class="stone '+cls+'"><div class="dot">'+(d[x]?'✓':(x===ANYTIME?'★':(i+1)))+'</div><div class="sl">'+esc(STONE_LABEL[x])+(x===ANYTIME?'<br><i>anytime</i>':'')+'</div></div>';
+      const sg=(x==="Sealing — Spouse"&&!d[x]&&isSingle(p))?'<br><i>'+esc(p.marital.replace("Single — ",""))+'</i>':'';
+      return '<div class="stone '+cls+'"><div class="dot">'+(d[x]?'✓':(x===ANYTIME?'★':(i+1)))+'</div><div class="sl">'+esc(STONE_LABEL[x])+(x===ANYTIME?'<br><i>anytime</i>':'')+sg+'</div></div>';
     }).join("")+'</div>'+
     '<div class="rcvd"><div class="rl">Already received — tap to mark or unmark:</div><div class="rchips">'+PATH.map(function(x){
       return '<button type="button" class="'+(d[x]?'on':'')+'" data-rcv="'+esc(x)+'">'+(d[x]?'✓ ':'')+esc(STONE_LABEL[x])+'</button>';
@@ -2014,7 +2047,11 @@ function renderProfile(){
       '<div class="fld"><label>Next ordinance</label><select id="pf_ord">'+optTags(OPTS.nextOrdinance,o||"")+'</select></div>'+
       '<div class="fld"><label>Target date</label><input type="date" id="pf_target" value="'+esc(p.ordTarget||"")+'"></div>'+
       '<div class="fld"><label>Group</label>'+groupSelect(p.groupId).replace('id="m_groupId" data-k="groupId"','id="pf_group"')+'</div>'+
+      '<div class="fld"><label>Marital status</label><select id="pf_marital">'+optTags(OPTS.marital,p.marital||"")+'</select></div>'+
     '</div>';
+  if(endowedSingle(p)) h+='<div class="stepnote">Endowed and '+esc(p.marital.replace("Single — ","single, ").toLowerCase())+' — sealing to a spouse is not suggested. Change marital status if he marries.</div>';
+  else if(marriedNotSealed(p) && o!=="Sealing — Spouse") h+='<div class="stepnote">Married but not yet sealed to his wife.</div>';
+  else if(!p.marital && isEndowed(p)) h+='<div class="stepnote">Set his marital status so the app knows whether sealing to a spouse is next.</div>';
   if(!cur){ const s=suggestNext(p); if(s) h+='<div class="stepnote" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">Suggested next ordinance: <b>'+esc(ordShort(s))+'</b><button class="btn gold sm" data-setord="'+esc(s)+'">Set as next</button></div>'; }
   h+='</div>';
   // checklist
@@ -2065,6 +2102,7 @@ $("profBody").addEventListener("change", function(e){
   if(t.id==="pf_ord"){ patch(p,{nextOrdinance:t.value}); toast("Next ordinance: "+(t.value||"none")); return; }
   if(t.id==="pf_target"){ patch(p,{ordTarget:t.value}); return; }
   if(t.id==="pf_group"){ patch(p,{groupId:t.value}); return; }
+  if(t.id==="pf_marital"){ patch(p,{marital:t.value}); toast("Marital status: "+(t.value||"not set")); return; }
   if(t.dataset.step!==undefined){
     const o=p.nextOrdinance, i=+t.dataset.step, st=stepsFor(o);
     const steps=JSON.parse(JSON.stringify(p.steps||{})); steps[o]=steps[o]||{};
@@ -2080,6 +2118,7 @@ function toggleReceived(p,o){
   const f={done:done,notDone:notDone};
   if(!has && p.nextOrdinance===o){ f.nextOrdinance="None"; f.ordTarget=""; }
   if(!has && o==="Melchizedek Priesthood" && ["Elder","High Priest"].indexOf(p.office)<0){ f.office="Elder"; if(p.nextOffice==="Ordain Elder") f.nextOffice="None"; }
+  if(!has && o==="Aaronic Priesthood" && (!p.office||p.office==="Unordained")){ f.office="Priest"; }
   patch(p,f);
   toast(has?(STONE_LABEL[o]+" unmarked"):(STONE_LABEL[o]+" marked as received"));
 }
@@ -2088,13 +2127,14 @@ function completeOrdinance(p,o,steps){
   const done=(p.done||[]).slice(); if(done.indexOf(o)<0) done.push(o);
   const f={steps:steps,done:done,nextOrdinance:"None",ordTarget:""};
   if(o==="Melchizedek Priesthood" && ["Elder","High Priest"].indexOf(p.office)<0){ f.office="Elder"; f.nextOffice="None"; }
+  if(o==="Aaronic Priesthood" && (!p.office||p.office==="Unordained")){ f.office="Priest"; }
   if(!ledger.some(function(e){ return e.brotherId===p.id && e.milestone===ms && e.date===dt; }))
     writeLedger({brotherId:p.id,name:p.name,milestone:ms,date:dt,by:(auth.currentUser&&auth.currentUser.email)||"",ts:Date.now()});
   const nx=suggestNext(Object.assign({},p,f));
   patch(p,f);
   openQS("Ordinance complete",
     '<div class="celebx"><div class="burst"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 5.2L20 8l-4 4 1 6-5-2.8L7 18l1-6-4-4 5.6-.8L12 2z"/></svg></div>'+
-    '<h3>'+esc(p.name)+' — '+esc(ordShort(o))+'</h3><p>Recorded in History on '+esc(fmtDate(dt))+'.'+(f.office?' Office updated to Elder.':'')+'</p>'+
+    '<h3>'+esc(p.name)+' — '+esc(ordShort(o))+'</h3><p>Recorded in History on '+esc(fmtDate(dt))+'.'+(f.office?' Office updated to '+esc(f.office)+'.':'')+'</p>'+
     (nx?'<p style="margin-top:14px">Next step on the path: <b style="color:var(--ink)">'+esc(ordShort(nx))+'</b></p>':'')+'</div>',
     nx?("Set next: "+ordShort(nx)):null,
     nx?function(){ patch(p,{nextOrdinance:nx}); toast(p.name+" is now working toward "+ordShort(nx)); }:null, null);
