@@ -230,7 +230,7 @@
   .btn.sm{min-height:32px;padding:6px 11px;font-size:12.5px}
 
   .bnav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--ink);border-top:1px solid rgba(176,137,58,.4);padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;box-shadow:0 -4px 18px rgba(0,0,0,.18)}
-  .bnav button{background:none;color:#aab2cf;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;flex:1;padding:5px 0;border-radius:10px;min-height:50px;letter-spacing:.2px}
+  .bnav button{background:none;color:#aab2cf;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;min-width:0;font-weight:600;flex:1;padding:5px 0;border-radius:10px;min-height:50px;letter-spacing:.2px}
   .bnav button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   .bnav button.active{color:var(--gold);background:rgba(176,137,58,.12)}
   @media(max-width:900px){
@@ -344,6 +344,14 @@
   .stone.done::before,.stone.cur::before{background:var(--gold)}
   .stone .sl{font-size:10.5px;color:var(--muted);line-height:1.25;padding:0 2px}
   .stone.cur .sl{color:var(--ink);font-weight:700}
+  .stone.any::before{background:repeating-linear-gradient(90deg,#d8d2c2 0 4px,transparent 4px 8px) !important}
+  .stone.any.done .dot{background:var(--ok)}
+  .stone .sl i{font-size:9.5px;color:var(--gold);font-style:italic}
+  .rcvd{margin:8px 0 4px}
+  .rcvd .rl{font-size:11.5px;color:var(--muted);margin-bottom:6px}
+  .rchips{display:flex;flex-wrap:wrap;gap:6px}
+  .rchips button{border:1px solid var(--line);background:#fff;border-radius:18px;padding:7px 12px;font-size:12.5px;font-weight:600;color:var(--muted);min-height:36px}
+  .rchips button.on{background:#e4f1ea;border-color:#bfdccb;color:var(--ok)}
   .psec{border-top:1px solid var(--line);padding-top:15px;margin-top:16px}
   .psec:first-child{border-top:none;margin-top:0;padding-top:0}
   .psec h4{font-size:11.5px;font-weight:700;letter-spacing:1px;color:var(--gold);text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px;justify-content:space-between}
@@ -478,7 +486,7 @@
         <button data-view="week">This Week</button>
         <button data-view="roster">Brethren</button>
         <button data-view="review">Meeting</button>
-        <button data-view="dash">Overview</button>
+        <button data-view="reports">Reports</button>
         <button data-view="opps">Plan of Action</button>
         <button data-view="history">History</button>
         <button data-view="settings">Settings</button>
@@ -522,16 +530,6 @@
         <button class="btn gold" id="wkAdd">+ Plan a contact</button>
         <button class="btn primary" id="wkPrint">Print / Save as PDF</button>
       </div>
-    </section>
-
-    <section class="view" id="view-dash">
-      <div class="vhead"><h2 class="serif">Quorum Overview</h2><span class="note" id="updatedNote"></span></div>
-      <div class="hintline">Tap any card to open the matching list of brethren.</div>
-      <div class="sectlabel">Roster &amp; Records</div><div class="grid" id="cardsRoster"></div>
-      <div class="sectlabel">Priesthood Progression</div><div class="grid" id="cardsPriest"></div>
-      <div class="sectlabel">Temple &amp; Ordinances</div><div class="grid" id="cardsTemple"></div>
-      <div class="sectlabel">Flags &amp; Follow-Up</div><div class="grid" id="cardsFlags"></div>
-      <a class="extlink" href="https://filipefa1998-sudo.github.io/focus5-tracker/" target="_blank" rel="noopener">Open the Focus 5 Tracker ↗</a>
     </section>
 
     <section class="view" id="view-roster">
@@ -592,7 +590,6 @@
     <section class="view" id="view-review">
       <div class="vhead">
         <h2 class="serif">Presidency Meeting</h2>
-        <div class="seg no-print" id="meetSeg"><button data-mode="agenda" class="on">Agenda</button><button data-mode="report">Full Report</button></div>
       </div>
       <div id="agendaWrap">
         <div class="hintline no-print">Weekly coordination: celebrate, review the path, plan contacts, and assign who follows up. Tap <b>Done</b> to save the meeting and print it.</div>
@@ -617,18 +614,29 @@
         </div>
         <div id="agPast" class="no-print"></div>
       </div>
-      <div id="reportWrap" style="display:none">
-        <div class="rv-toolbar no-print">
-          <select id="reviewFilter">
-            <option value="all">Full report (stats + everyone)</option>
+    </section>
+
+    <section class="view" id="view-reports">
+      <div class="vhead">
+        <h2 class="serif">Reports &amp; KPIs</h2>
+        <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <select id="reviewFilter" style="padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;min-height:40px">
+            <option value="all">Full report (KPIs + everyone)</option>
             <option value="priorities">Priorities + follow-up only</option>
           </select>
           <button class="btn primary" id="printBtn">Print / Save as PDF</button>
-          <span class="note">Tap any name to open his page. Use Print for a ward-council copy.</span>
         </div>
-        <div id="reviewHeader" class="rv-printhead"></div>
-        <div id="reviewBody"></div>
       </div>
+      <div class="hintline no-print">Whole-quorum numbers for the presidency and ward council. Tap any card to open that list of brethren; tap a name to open his page.</div>
+      <div id="reviewHeader" class="rv-printhead"></div>
+      <div class="sectlabel">Ordinance Path</div><div class="grid" id="cardsPath"></div>
+      <div class="sectlabel">Roster &amp; Records</div><div class="grid" id="cardsRoster"></div>
+      <div class="sectlabel">Priesthood Progression</div><div class="grid" id="cardsPriest"></div>
+      <div class="sectlabel">Temple &amp; Ordinances</div><div class="grid" id="cardsTemple"></div>
+      <div class="sectlabel">Flags &amp; Follow-Up</div><div class="grid" id="cardsFlags"></div>
+      <div class="sectlabel" style="margin-top:30px">Ward Council Report</div>
+      <div id="reviewBody"></div>
+      <span class="note no-print" id="updatedNote" style="display:block;margin-top:10px;font-size:12px;color:var(--muted)"></span>
     </section>
 
     <section class="view" id="view-opps">
@@ -710,6 +718,7 @@
     <button data-view="week"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2 2 4-4"/></svg>This Week</button>
     <button data-view="roster"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.7.1 4.4 1.8 5 4.8"/></svg>Brethren</button>
     <button data-view="review"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>Meeting</button>
+    <button data-view="reports"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</button>
     <button data-view="__more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
   </nav>
 </div>
@@ -717,7 +726,6 @@
 <div class="sheet" id="moreSheet">
   <div class="sheetcard">
     <div class="grab"></div>
-    <button class="mi" data-view="dash"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Quorum Overview</button>
     <button class="mi" data-view="opps"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M16 16l2 2 4-4"/></svg>Plan of Action</button>
     <button class="mi" data-view="history"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>History &amp; Trends</button>
     <button class="mi" data-view="settings" data-scroll="groupsPanel"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20c.5-3 3-4.5 6-4.5M22 20c-.5-3-3-4.5-6-4.5M9 20c.5-2.5 1.5-3.5 3-3.5s2.5 1 3 3.5"/></svg>Groups &amp; Assignments</button>
@@ -828,7 +836,8 @@ const CONFIG_ID="__config";
 const GROUP_COLORS=["#b0893a","#365a8c","#3f7d5a","#8a5a7a","#a0663f","#4f86a8","#b85c6e","#5b7f6e"];
 let config={groups:[],presidency:[],goal:12,goalYear:new Date().getFullYear()};
 let configLoaded=false;
-const PATH=["Melchizedek Priesthood","Patriarchal Blessing","Temple Recommend — Baptisms for the Dead","Endowment","Sealing — Spouse","Sealing — Family"];
+const PATH=["Melchizedek Priesthood","Temple Recommend — Baptisms for the Dead","Endowment","Sealing — Spouse","Sealing — Family","Patriarchal Blessing"];
+const ANYTIME="Patriarchal Blessing";
 const PATH_SHORT={"Melchizedek Priesthood":"Melchizedek Priesthood","Patriarchal Blessing":"Patriarchal Blessing","Temple Recommend — Baptisms for the Dead":"Temple Baptisms","Endowment":"Endowment","Sealing — Spouse":"Sealing — Spouse","Sealing — Family":"Sealing — Family","Other":"Other Goal"};
 const STONE_LABEL={"Melchizedek Priesthood":"Melchizedek Priesthood","Patriarchal Blessing":"Patriarchal Blessing","Temple Recommend — Baptisms for the Dead":"Temple Baptisms","Endowment":"Endowment","Sealing — Spouse":"Sealed to Spouse","Sealing — Family":"Family Sealing"};
 const ORD_COLOR={"Melchizedek Priesthood":"#365a8c","Patriarchal Blessing":"#5b7f6e","Temple Recommend — Baptisms for the Dead":"#4f86a8","Endowment":"#b0893a","Sealing — Spouse":"#8a5a7a","Sealing — Family":"#a0663f","Other":"#6d7180"};
@@ -927,6 +936,11 @@ function doneOrds(p){
   if(p.office==="Elder"||p.office==="High Priest") s["Melchizedek Priesthood"]=1;
   if(p.recommend==="Current" && p.recommendType==="Full"){ s["Temple Recommend — Baptisms for the Dead"]=1; s["Endowment"]=1; }
   if(p.recommend==="Current" && p.recommendType==="Limited-Use") s["Temple Recommend — Baptisms for the Dead"]=1;
+  // later ordinances imply the earlier ones (patriarchal blessing can come at any time)
+  if(s["Sealing — Spouse"]||s["Sealing — Family"]) s["Endowment"]=1;
+  if(s["Endowment"]){ s["Temple Recommend — Baptisms for the Dead"]=1; s["Melchizedek Priesthood"]=1; }
+  (p.notDone||[]).forEach(function(o){ delete s[o]; });
+  (p.done||[]).forEach(function(o){ s[o]=1; });
   return s;
 }
 function suggestNext(p){
@@ -1029,7 +1043,7 @@ function writeLedger(e){ e.id=e.id||("l"+Date.now()+Math.floor(Math.random()*100
 function removeLedger(id){ return deleteDoc(doc(db,LEDGER,id)); }
 
 /* ===================== NAV ===================== */
-const MAIN_VIEWS=["path","week","roster","review"];
+const MAIN_VIEWS=["path","week","roster","review","reports"];
 function gotoView(v){
   document.querySelectorAll("nav.tabs button").forEach(function(x){ x.classList.toggle("active", x.dataset.view===v); });
   document.querySelectorAll("#bnav button").forEach(function(x){ x.classList.toggle("active", x.dataset.view===v || (x.dataset.view==="__more" && MAIN_VIEWS.indexOf(v)<0)); });
@@ -1118,13 +1132,27 @@ function renderDash(){
     ["Need Sealing (next)",cnt(function(p){return p.nextOrdinance==="Sealing — Spouse"||p.nextOrdinance==="Sealing — Family";}),"info","sealing"],
     ["On Focus 5 List",cnt(function(p){return p.focus5==="Yes";}),"info","focus5"]
   ];
+  const yr=new Date().getFullYear();
+  const doneYr=ledger.filter(function(e){ return e.kind!=="meeting" && e.milestone!=="Temple Baptisms Trip" && (e.date||"").slice(0,4)===String(yr); }).length;
+  let c30=0; data.forEach(function(p){ (p.contacts||[]).forEach(function(c){ const d=daysAgo(c.date); if(d!==null&&d>=0&&d<=30) c30++; }); });
+  const wk=weekItems(0,data).filter(function(x){return !x.over;});
+  const pathC=[
+    ["Ordinances Completed in "+yr,doneYr+(config.goal?" / "+config.goal:""),"","go:history"],
+    ["On the Ordinance Path",cnt(onPath),"info","onpath"],
+    ["Ready to Schedule",cnt(isReady),"","ready"],
+    ["Need Contact (21+ days)",cnt(needsContact),"alert","stalled"],
+    ["No Next Ordinance Set",cnt(function(p){return !onPath(p);}),"","nostep"],
+    ["Contacts Logged (30 days)",c30,"info","go:week"],
+    ["Contacts This Week (done / planned)",wk.filter(function(x){return x.it.done;}).length+" / "+wk.length,"","go:week"]
+  ];
   function fill(id,arr){ $(id).innerHTML=arr.map(function(c){ return '<div class="stat '+c[2]+'" data-filter="'+c[3]+'"><div class="n">'+c[1]+'</div><div class="l">'+c[0]+'</div></div>'; }).join(""); }
-  fill("cardsRoster",roster); fill("cardsPriest",priest); fill("cardsTemple",temple); fill("cardsFlags",flags);
+  fill("cardsPath",pathC); fill("cardsRoster",roster); fill("cardsPriest",priest); fill("cardsTemple",temple); fill("cardsFlags",flags);
   $("updatedNote").textContent=data.length?(data.length+" brethren on record"):"No brethren entered yet";
 }
-$("view-dash").addEventListener("click", function(e){
+$("view-reports").addEventListener("click", function(e){
   const card=e.target.closest(".stat[data-filter]");
-  if(card){ gotoView("roster"); $("filter").value=card.dataset.filter; renderRoster(); }
+  if(card){ const f=card.dataset.filter; if(f.indexOf("go:")===0){ gotoView(f.slice(3)); return; } gotoView("roster"); $("filter").value=f; renderRoster(); return; }
+  const rc=e.target.closest(".rv-card[data-id]"); if(rc) openProfile(rc.dataset.id);
 });
 
 /* ===================== ROSTER ===================== */
@@ -1434,12 +1462,21 @@ function renderReview(){
     {label:"Records out",value:outArr.length,color:C.danger},
     {label:"In temple prep",value:cnt(function(p){return p.templePrep==="Enrolled"||p.templePrep==="Attending"||p.templePrep==="Attended — Not Complete";}),color:C.ok}
   ].filter(function(r){return r.value>0;});
+  const pRows=PATH.concat(["Other"]).map(function(o){ return {label:ordShort(o),value:cnt(function(p){return p.nextOrdinance===o;}),color:ordColor(o)}; }).filter(function(r){return r.value>0;});
   html+='<div class="charts">'+
     barChart("Priesthood Offices", offRows.length?offRows:[{label:"—",value:0,color:C.grey}])+
     barChart("Activity", actRows.length?actRows:[{label:"—",value:0,color:C.grey}])+
     barChart("Temple Recommend", recRows.length?recRows:[{label:"—",value:0,color:C.grey}])+
     barChart("Where We Are At", pathRows.length?pathRows:[{label:"—",value:0,color:C.grey}])+
+    barChart("Ordinance Path — Working Toward", pRows.length?pRows:[{label:"—",value:0,color:C.grey}])+
+    barChart("Completed in "+new Date().getFullYear(), (function(){ const yr=String(new Date().getFullYear()), by={}; ledger.forEach(function(e){ if(e.kind==="meeting"||(e.date||"").slice(0,4)!==yr) return; const m=e.milestone||"Other"; by[m]=(by[m]||0)+1; }); const r=Object.keys(by).map(function(m){ return {label:m,value:by[m],color:C.gold}; }); return r.length?r:[{label:"—",value:0,color:C.grey}]; })())+
   '</div>';
+  // ordinance path by step
+  html+='<div class="sectlabel">Ordinance Path — by Step</div>';
+  PATH.concat(["Other"]).forEach(function(o){
+    const mem=data.filter(function(p){ return p.nextOrdinance===o; }); if(!mem.length) return;
+    html+=priorityGroup(ordShort(o), mem, function(p){ const pr=progress(p), g=groupOf(p); return pr.done+" of "+pr.total+" steps"+(isReady(p)?" — ready to schedule":"")+(p.ordTarget?". Target: "+fmtDate(p.ordTarget):"")+". Last contact: "+(lastContact(p)?fmtDate(lastContact(p)):"none logged")+(g?". Group: "+g.name+(g.counselor?" ("+g.counselor+")":""):"")+"."; });
+  });
 
   // quarterly plan & progress
   const cq=curQuarter(), ci=qIdx(cq);
@@ -1569,6 +1606,7 @@ $("saveBtn").addEventListener("click", function(){
   if(rec.boundaries==="No") rec.records=(rec.homeTransfer==="Records transferred")?"Out — Notify Clerk":"Transfer Out Needed";
   else if(rec.boundaries==="Yes") rec.records="In Ward — OK";
   rec.updated=new Date().toISOString().slice(0,10);
+  const isNew=!editingId;
   rec.id=editingId||("b"+Date.now()+Math.floor(Math.random()*1000));
   $("saveBtn").disabled=true;
   writeBrother(rec).then(function(){
@@ -1577,6 +1615,7 @@ $("saveBtn").addEventListener("click", function(){
       if(!dup) writeLedger({brotherId:rec.id,name:rec.name,milestone:rec.planGoal,date:rec.planDone,by:(auth.currentUser&&auth.currentUser.email)||"",ts:Date.now()});
     }
     closeModal();
+    if(isNew){ setTimeout(function(){ openProfile(rec.id); toast("Saved — mark the ordinances he has already received"); },150); }
   }).catch(function(e){ alert("Save failed: "+(e.code||e.message)); }).finally(function(){ $("saveBtn").disabled=false; });
 });
 $("deleteBtn").addEventListener("click", function(){
@@ -1779,7 +1818,7 @@ function renderPath(){
     });
     if(o==="Other" && !mem.length) return "";
     const col=collapsedLanes[o]!==undefined?collapsedLanes[o]:(mobile&&!mem.length);
-    return '<div class="lane'+(col?' collapsed':'')+'" style="--lc:'+ordColor(o)+'" data-lane="'+esc(o)+'"><div class="lanehead"><div><div class="step">'+(o==="Other"?"Other":"Step "+(idx+1))+'</div><h3>'+esc(ordShort(o))+'</h3></div><div><span class="c">'+mem.length+'</span><span class="chev">▾</span></div></div>'+
+    return '<div class="lane'+(col?' collapsed':'')+'" style="--lc:'+ordColor(o)+'" data-lane="'+esc(o)+'"><div class="lanehead"><div><div class="step">'+(o==="Other"?"Other":(o===ANYTIME?"Anytime":"Step "+(idx+1)))+'</div><h3>'+esc(ordShort(o))+'</h3></div><div><span class="c">'+mem.length+'</span><span class="chev">▾</span></div></div>'+
       '<div class="lanebody">'+(mem.length?mem.map(pcard).join(""):'<div class="lane-empty">No one on this step right now.</div>')+'</div></div>';
   }).join("");
 }
@@ -1965,9 +2004,12 @@ function renderProfile(){
     '<button data-pa="contact">Log contact</button><button data-pa="plan">Plan a contact</button></div></div>';
   // path
   h+='<div class="psec"><h4>Covenant Path</h4><div class="pathline">'+PATH.map(function(x,i){
-      const cls=d[x]?"done":(x===o?"cur":"");
-      return '<div class="stone '+cls+'"><div class="dot">'+(d[x]?'✓':(i+1))+'</div><div class="sl">'+esc(STONE_LABEL[x])+'</div></div>';
+      const cls=(d[x]?"done":(x===o?"cur":""))+(x===ANYTIME?" any":"");
+      return '<div class="stone '+cls+'"><div class="dot">'+(d[x]?'✓':(x===ANYTIME?'★':(i+1)))+'</div><div class="sl">'+esc(STONE_LABEL[x])+(x===ANYTIME?'<br><i>anytime</i>':'')+'</div></div>';
     }).join("")+'</div>'+
+    '<div class="rcvd"><div class="rl">Already received — tap to mark or unmark:</div><div class="rchips">'+PATH.map(function(x){
+      return '<button type="button" class="'+(d[x]?'on':'')+'" data-rcv="'+esc(x)+'">'+(d[x]?'✓ ':'')+esc(STONE_LABEL[x])+'</button>';
+    }).join("")+'</div></div>'+
     '<div class="inl" style="margin-top:12px">'+
       '<div class="fld"><label>Next ordinance</label><select id="pf_ord">'+optTags(OPTS.nextOrdinance,o||"")+'</select></div>'+
       '<div class="fld"><label>Target date</label><input type="date" id="pf_target" value="'+esc(p.ordTarget||"")+'"></div>'+
@@ -2014,6 +2056,7 @@ $("profBody").addEventListener("click", function(e){
   const pa=t.closest("[data-pa]");
   if(pa){ if(pa.dataset.pa==="contact") openContactSheet(p); else if(pa.dataset.pa==="plan") openPlanSheet(p,null); else { profShowAllC=true; renderProfile(); } return; }
   const so=t.closest("[data-setord]"); if(so){ patch(p,{nextOrdinance:so.dataset.setord}); return; }
+  const rv=t.closest("[data-rcv]"); if(rv){ toggleReceived(p,rv.dataset.rcv); return; }
   const cd=t.closest("[data-cdel]"); if(cd){ if(confirm("Remove this contact?")) patch(p,{contacts:(p.contacts||[]).filter(function(c){ return c.id!==cd.dataset.cdel; })}); return; }
   if(t.closest(".item[data-iid]")){ planListClick(e); return; }
 });
@@ -2030,6 +2073,16 @@ $("profBody").addEventListener("change", function(e){
     patch(p,{steps:steps});
   }
 });
+function toggleReceived(p,o){
+  const has=!!doneOrds(p)[o];
+  let done=(p.done||[]).filter(function(x){ return x!==o; }), notDone=(p.notDone||[]).filter(function(x){ return x!==o; });
+  if(has) notDone.push(o); else done.push(o);
+  const f={done:done,notDone:notDone};
+  if(!has && p.nextOrdinance===o){ f.nextOrdinance="None"; f.ordTarget=""; }
+  if(!has && o==="Melchizedek Priesthood" && ["Elder","High Priest"].indexOf(p.office)<0){ f.office="Elder"; if(p.nextOffice==="Ordain Elder") f.nextOffice="None"; }
+  patch(p,f);
+  toast(has?(STONE_LABEL[o]+" unmarked"):(STONE_LABEL[o]+" marked as received"));
+}
 function completeOrdinance(p,o,steps){
   const ms=ORD_TO_MILESTONE[o]||o, dt=todayStr();
   const done=(p.done||[]).slice(); if(done.indexOf(o)<0) done.push(o);
@@ -2052,11 +2105,6 @@ function completeOrdinance(p,o,steps){
 ["agThought","agAttend","agNotes"].forEach(function(id){
   const el=$(id); el.value=lsGet("qor_"+id,"");
   el.addEventListener("input", function(){ lsSet("qor_"+id,el.value); });
-});
-$("meetSeg").addEventListener("click", function(e){
-  const b=e.target.closest("[data-mode]"); if(!b) return; meetMode=b.dataset.mode;
-  this.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on",x===b); });
-  $("agendaWrap").style.display=meetMode==="agenda"?"":"none"; $("reportWrap").style.display=meetMode==="report"?"":"none";
 });
 function agLine(p,extra,btn){
   const g=groupOf(p);
@@ -2197,7 +2245,7 @@ $("trustedChk").addEventListener("change", function(){ lsSet("qor_trusted",this.
 
 /* ===================== INIT ===================== */
 $("callingList").innerHTML=OPTS.calling.filter(function(c){return c!=="No Calling";}).concat(["Ward Mission Leader","Ward Missionary","Young Men President","Young Men Advisor","Sunday School President","Ward Organist","Ward Choir Director","Temple & Family History Leader","Ministering Brother","Stake Calling"]).map(function(c){ return '<option value="'+esc(c)+'">'; }).join("");
-(function(){ const v=lsGet("qor_view","path"); if(v && $("view-"+v)) gotoView(v); })();
+(function(){ let v=lsGet("qor_view","path"); if(v==="dash") v="reports"; if(v && $("view-"+v)) gotoView(v); })();
 let rzT=null; window.addEventListener("resize", function(){ clearTimeout(rzT); rzT=setTimeout(function(){ if(data.length) renderPath(); },250); });
 
 function renderAll(){ renderGroupSelect(); renderDash(); renderPath(); renderWeek(); renderRoster(); renderReview(); renderAgenda(); renderOpps(); renderHistory(); renderSettingsDyn(); if(profId) renderProfile(); }
