@@ -178,6 +178,37 @@
   .chbar{flex:1;background:#eceae3;border-radius:5px;height:14px;overflow:hidden}
   .chbar-fill{height:100%;border-radius:5px;min-width:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .chval{flex:0 0 26px;font-size:12px;font-weight:700;color:var(--ink);text-align:left}
+  .donutrow{display:flex;align-items:center;gap:16px}
+  .donut{width:130px;height:130px;flex:0 0 130px}
+  .donut .dn{font-family:Georgia,serif;font-size:26px;font-weight:700;fill:var(--ink)}
+  .donut .dl{font-size:10px;fill:var(--muted);letter-spacing:.5px;text-transform:uppercase}
+  .legend{display:flex;flex-direction:column;gap:6px;font-size:12px;flex:1;min-width:0}
+  .legend div{display:flex;align-items:center;gap:7px}
+  .legend i{width:10px;height:10px;border-radius:3px;flex:0 0 10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .legend b{margin-left:auto;color:var(--ink)}
+  .legend.inline{flex-direction:row;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+  .chbar.stack{display:flex;height:18px}
+  .chbar.stack .chbar-fill{display:flex;align-items:center;justify-content:center}
+  .chbar.stack span{font-size:10px;color:#fff;font-weight:700}
+  .colchart{width:100%;height:auto}
+  .colchart .cv{font-size:9px;font-weight:700;fill:var(--ink)}
+  .colchart .cl{font-size:8.5px;fill:var(--muted)}
+  .wc-sec{background:#fff;border:1px solid var(--line);border-top:5px solid var(--lc);border-radius:14px;padding:16px 18px;margin-bottom:16px;box-shadow:var(--shadow);break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .wc-head{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+  .wc-count{width:52px;height:52px;border-radius:14px;background:var(--lc);color:#fff;font-family:Georgia,serif;font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 52px}
+  .wc-head h3{font-family:Georgia,serif;font-size:18px;color:var(--ink);font-weight:600}
+  .wc-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .wc-row{display:grid;grid-template-columns:220px 1fr;gap:14px;padding:10px 4px;border-top:1px dashed var(--line);cursor:pointer;break-inside:avoid}
+  .wc-row:hover{background:#fdfaf3}
+  .wc-name b{display:block;color:var(--ink);font-size:14.5px}
+  .wc-name span{font-size:11.5px;color:var(--muted)}
+  .wc-it{font-size:13px;margin:2px 0;display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}
+  .wc-it .ck{display:inline-flex;width:15px;height:15px;border:1.5px solid var(--gold-line);border-radius:4px;font-size:11px;align-items:center;justify-content:center;color:#fff;flex:0 0 15px;align-self:center}
+  .wc-it.done .ck{background:var(--ok);border-color:var(--ok)}
+  .wc-it .wm{color:var(--muted);font-size:12px}
+  .wc-none{font-size:12.5px;color:#9d3b3b;font-style:italic}
+  @media(max-width:640px){ .wc-row{grid-template-columns:1fr;gap:4px} .donutrow{flex-direction:column;align-items:flex-start} }
+  @media print{ .wc-sec{box-shadow:none;border-color:#ccc} .charts{grid-template-columns:1fr 1fr} }
   .rv-group{margin-bottom:26px}
   .rv-group>h3{font-family:Georgia,serif;font-size:16px;color:var(--ink);border-bottom:2px solid var(--gold);padding-bottom:6px;margin-bottom:14px}
   .rv-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;box-shadow:var(--shadow)}
@@ -631,10 +662,6 @@
       <div class="vhead">
         <h2 class="serif">Reports &amp; KPIs</h2>
         <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-          <select id="reviewFilter" style="padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;min-height:40px">
-            <option value="all">Full report (KPIs + everyone)</option>
-            <option value="priorities">Priorities + follow-up only</option>
-          </select>
           <button class="btn primary" id="printBtn">Print / Save as PDF</button>
         </div>
       </div>
@@ -1257,7 +1284,7 @@ function renderDash(){
 $("view-reports").addEventListener("click", function(e){
   const card=e.target.closest(".stat[data-filter]");
   if(card){ const f=card.dataset.filter; if(f.indexOf("go:")===0){ gotoView(f.slice(3)); return; } gotoView("roster"); $("filter").value=f; renderRoster(); return; }
-  const rc=e.target.closest(".rv-card[data-id]"); if(rc) openProfile(rc.dataset.id);
+  const rc=e.target.closest(".rv-card[data-id],.wc-row[data-id]"); if(rc) openProfile(rc.dataset.id);
 });
 
 /* ===================== ROSTER ===================== */
@@ -1547,89 +1574,77 @@ function barChart(title,rows){
   });
   return h+'</div>';
 }
+function donutChart(title,rows,center){
+  const tot=rows.reduce(function(t,r){return t+r.value;},0), R=54, C=2*Math.PI*R;
+  let off=0, segs='';
+  rows.forEach(function(r){ if(!r.value) return; const len=C*r.value/tot; segs+='<circle cx="75" cy="75" r="'+R+'" fill="none" stroke="'+r.color+'" stroke-width="22" stroke-dasharray="'+len.toFixed(2)+' '+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 75 75)"/>'; off+=len; });
+  if(!tot) segs='<circle cx="75" cy="75" r="'+R+'" fill="none" stroke="#eceae3" stroke-width="22"/>';
+  return '<div class="chartwrap"><div class="chtitle">'+title+'</div><div class="donutrow"><svg viewBox="0 0 150 150" class="donut">'+segs+
+    '<text x="75" y="70" text-anchor="middle" class="dn">'+tot+'</text><text x="75" y="90" text-anchor="middle" class="dl">'+esc(center||"total")+'</text></svg>'+
+    '<div class="legend">'+rows.filter(function(r){return r.value>0;}).map(function(r){ return '<div><i style="background:'+r.color+'"></i>'+esc(r.label)+'<b>'+r.value+'</b></div>'; }).join("")+(tot?'':'<div style="color:var(--muted)">No data yet</div>')+'</div></div></div>';
+}
+function pctChart(title,rows){
+  let h='<div class="chartwrap"><div class="chtitle">'+title+'</div>';
+  rows.forEach(function(r){ h+='<div class="chrow"><div class="chlabel">'+esc(r.label)+'</div><div class="chbar"><div class="chbar-fill" style="width:'+r.pct+'%;background:'+r.color+'"></div></div><div class="chval" style="flex-basis:38px">'+r.pct+'%</div></div>'; });
+  if(!rows.length) h+='<div class="rv-empty">No data yet</div>';
+  return h+'</div>';
+}
+function stackChart(title,legend,rows){
+  let h='<div class="chartwrap"><div class="chtitle">'+title+'</div><div class="legend inline">'+legend.map(function(l){ return '<div><i style="background:'+l.c+'"></i>'+esc(l.t)+'</div>'; }).join("")+'</div>';
+  rows.forEach(function(r){
+    const tot=r.parts.reduce(function(t,x){return t+x;},0)||1;
+    h+='<div class="chrow"><div class="chlabel">'+esc(r.label)+'</div><div class="chbar stack">'+r.parts.map(function(v,i){ return v?'<div class="chbar-fill" title="'+esc(legend[i].t)+': '+v+'" style="width:'+(v/tot*100)+'%;background:'+legend[i].c+';border-radius:0">'+(v/tot>.12?'<span>'+v+'</span>':'')+'</div>':''; }).join("")+'</div><div class="chval">'+r.parts.reduce(function(t,x){return t+x;},0)+'</div></div>';
+  });
+  if(!rows.length) h+='<div class="rv-empty">No data yet</div>';
+  return h+'</div>';
+}
+function columnChart(title,rows,color){
+  const max=Math.max(1,Math.max.apply(null,rows.map(function(r){return r.value;}))), W=24, G=8, H=110;
+  let bars='';
+  rows.forEach(function(r,i){ const h=Math.round(r.value/max*H), x=i*(W+G)+4;
+    bars+='<rect x="'+x+'" y="'+(H-h+16)+'" width="'+W+'" height="'+Math.max(h,1)+'" rx="4" fill="'+(r.value?color:"#eceae3")+'"/>'+(r.value?'<text x="'+(x+W/2)+'" y="'+(H-h+11)+'" text-anchor="middle" class="cv">'+r.value+'</text>':'')+'<text x="'+(x+W/2)+'" y="'+(H+32)+'" text-anchor="middle" class="cl">'+esc(r.label)+'</text>'; });
+  return '<div class="chartwrap"><div class="chtitle">'+title+'</div><svg viewBox="0 0 '+(rows.length*(W+G)+8)+' '+(H+40)+'" class="colchart">'+bars+'</svg></div>';
+}
 function renderReview(){
-  const mode=($("reviewFilter")||{}).value||"all";
-  const flagged=data.filter(function(p){ return computeFlags(p).length>0; });
-  const onTrack=data.filter(function(p){ return computeFlags(p).length===0; });
-  const advArr=data.filter(needAdvance), tmpArr=data.filter(needTemple), outArr=data.filter(movedOut);
-
-  $("reviewHeader").innerHTML='<b>Elders Quorum — Presidency &amp; Ward Council Review</b><br>Generated '+fmtDate(new Date().toISOString())+
-    ' · '+data.length+' brethren on record · '+flagged.length+' needing follow-up.';
-
+  const r=weekRange(0), yr=new Date().getFullYear();
+  const cats=PATH.concat(["Other"]);
+  const onp=data.filter(onPath);
+  const weekOf=function(p){ return weekItems(0,[p]); };
+  const withPlan=onp.filter(function(p){ return weekOf(p).length>0; });
+  $("reviewHeader").innerHTML='<b>Elders Quorum — Ward Council Report</b><br>Week of '+esc(shortDate(r.s))+' – '+esc(shortDate(r.e))+', '+yr+' · '+onp.length+' brethren working toward a next ordinance · '+withPlan.length+' with a plan this week';
   if(!data.length){ $("reviewBody").innerHTML='<div class="rv-empty">No brethren entered yet.</div>'; return; }
-
-  // headline priority stats
-  let html='<div class="rv-stats">'+
-    '<div class="rv-stat adv"><div class="n">'+advArr.length+'</div><div class="l">Need priesthood advancement</div></div>'+
-    '<div class="rv-stat tmp"><div class="n">'+tmpArr.length+'</div><div class="l">Need a temple ordinance</div></div>'+
-    '<div class="rv-stat out"><div class="n">'+outArr.length+'</div><div class="l">Records to move out of ward</div></div>'+
-    '<div class="rv-stat"><div class="n">'+flagged.length+'</div><div class="l">Brethren with a follow-up flag</div></div>'+
-  '</div>';
-
+  const mem={}; cats.forEach(function(o){ mem[o]=data.filter(function(p){ return p.nextOrdinance===o; }); });
+  const used=cats.filter(function(o){ return mem[o].length; });
   // charts
-  const C={ink:"#1c2541",gold:"#b0893a",info:"#365a8c",ok:"#3f7d5a",warn:"#b07d1a",danger:"#9d3b3b",grey:"#9aa0ad"};
-  const offRows=OPTS.office.map(function(o,i){ return {label:o,value:cnt(function(p){return p.office===o;}),color:[C.grey,C.grey,C.grey,C.info,C.info,C.ok,C.ok][i]||C.ink}; }).filter(function(r){return r.value>0;});
-  const actRows=OPTS.activity.map(function(a){ const col=a==="Active"?C.ok:(a==="Inactive"?C.grey:(a==="New Move-In"?C.info:C.warn)); return {label:a,value:cnt(function(p){return p.activity===a;}),color:col}; }).filter(function(r){return r.value>0;});
-  const recRows=OPTS.recommend.map(function(r){ const col=r==="Current"?C.ok:(r==="Expired"?C.danger:C.grey); return {label:r,value:cnt(function(p){return p.recommend===r;}),color:col}; }).filter(function(x){return x.value>0;});
-  const pathRows=[
-    {label:"Advancement",value:advArr.length,color:C.info},
-    {label:"Temple ordinance",value:tmpArr.length,color:C.gold},
-    {label:"Records out",value:outArr.length,color:C.danger},
-    {label:"In temple prep",value:cnt(function(p){return p.templePrep==="Enrolled"||p.templePrep==="Attending"||p.templePrep==="Attended — Not Complete";}),color:C.ok}
-  ].filter(function(r){return r.value>0;});
-  const pRows=PATH.concat(["Other"]).map(function(o){ return {label:ordShort(o),value:cnt(function(p){return p.nextOrdinance===o;}),color:ordColor(o)}; }).filter(function(r){return r.value>0;});
-  html+='<div class="charts">'+
-    barChart("Priesthood Offices", offRows.length?offRows:[{label:"—",value:0,color:C.grey}])+
-    barChart("Activity", actRows.length?actRows:[{label:"—",value:0,color:C.grey}])+
-    barChart("Temple Recommend", recRows.length?recRows:[{label:"—",value:0,color:C.grey}])+
-    barChart("Where We Are At", pathRows.length?pathRows:[{label:"—",value:0,color:C.grey}])+
-    barChart("Ordinance Path — Working Toward", pRows.length?pRows:[{label:"—",value:0,color:C.grey}])+
-    barChart("Completed in "+new Date().getFullYear(), (function(){ const yr=String(new Date().getFullYear()), by={}; ledger.forEach(function(e){ if(e.kind==="meeting"||(e.date||"").slice(0,4)!==yr) return; const m=e.milestone||"Other"; by[m]=(by[m]||0)+1; }); const r=Object.keys(by).map(function(m){ return {label:m,value:by[m],color:C.gold}; }); return r.length?r:[{label:"—",value:0,color:C.grey}]; })())+
+  const laneCount={}; LANES.forEach(function(l){ laneCount[l.k]=0; });
+  onp.forEach(function(p){ weekOf(p).forEach(function(x){ if(!x.over) laneCount[x.it.lane]=(laneCount[x.it.lane]||0)+1; }); });
+  const months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], byM=months.map(function(){return 0;});
+  ledger.forEach(function(e){ if(e.kind==="meeting"||e.milestone==="Temple Baptisms Trip") return; const d=parseD(e.date); if(d&&d.getFullYear()===yr) byM[d.getMonth()]++; });
+  let html='<div class="charts">'+
+    donutChart("Next Ordinance Focus", used.map(function(o){ return {label:ordShort(o),value:mem[o].length,color:ordColor(o)}; }), "on the path")+
+    stackChart("This Week's Plan — by Focus",[{t:"Plan this week",c:"#3f7d5a"},{t:"No plan yet",c:"#d9cfb8"}], used.map(function(o){ const w=mem[o].filter(function(p){return weekOf(p).length>0;}).length; return {label:ordShort(o),parts:[w,mem[o].length-w]}; }))+
+    pctChart("Average Steps Completed", used.map(function(o){ const t=mem[o].reduce(function(a,p){ const pr=progress(p); return a+(pr.total?pr.done/pr.total:0); },0); return {label:ordShort(o),pct:Math.round(t/mem[o].length*100),color:ordColor(o)}; }))+
+    stackChart("Readiness — by Focus",[{t:"Ready to schedule",c:"#3f7d5a"},{t:"In progress",c:"#b0893a"},{t:"Needs contact",c:"#b85c5c"}], used.map(function(o){ const rd=mem[o].filter(isReady).length, nc=mem[o].filter(function(p){return !isReady(p)&&needsContact(p);}).length; return {label:ordShort(o),parts:[rd,mem[o].length-rd-nc,nc]}; }))+
+    donutChart("Love · Share · Invite · Progress — This Week", LANES.map(function(l){ return {label:l.k,value:laneCount[l.k]||0,color:l.c}; }), "contacts")+
+    columnChart("Ordinances Completed in "+yr, months.map(function(m,i){ return {label:m,value:byM[i]}; }), "#b0893a")+
   '</div>';
-  // ordinance path by step
-  html+='<div class="sectlabel">Ordinance Path — by Step</div>';
-  PATH.concat(["Other"]).forEach(function(o){
-    const mem=data.filter(function(p){ return p.nextOrdinance===o; }); if(!mem.length) return;
-    html+=priorityGroup(ordShort(o), mem, function(p){ const pr=progress(p), g=groupOf(p); return pr.done+" of "+pr.total+" steps"+(isReady(p)?" — ready to schedule":"")+(p.ordTarget?". Target: "+fmtDate(p.ordTarget):"")+". Last contact: "+(lastContact(p)?fmtDate(lastContact(p)):"none logged")+(g?". Group: "+g.name+(g.counselor?" ("+g.counselor+")":""):"")+"."; });
+  // categories
+  used.forEach(function(o){
+    const arr=mem[o].slice().sort(function(a,b){ return (a.name||"").localeCompare(b.name||""); });
+    const rd=arr.filter(isReady).length, nc=arr.filter(needsContact).length, wp=arr.filter(function(p){return weekOf(p).length>0;}).length;
+    html+='<div class="wc-sec" style="--lc:'+ordColor(o)+'"><div class="wc-head"><div class="wc-count">'+arr.length+'</div><div><h3>'+esc(o==="Temple Recommend — Baptisms for the Dead"?"Temple Baptisms (limited-use recommend)":ordShort(o))+'</h3>'+
+      '<div class="wc-sub">'+wp+' of '+arr.length+' with a plan this week'+(rd?' · '+rd+' ready to schedule':'')+(nc?' · '+nc+' need contact':'')+'</div></div></div>'+
+      '<div class="wc-rows">'+arr.map(function(p){
+        const pr=progress(p), items=weekOf(p).sort(function(a,b){ return (a.it.date||"").localeCompare(b.it.date||""); });
+        return '<div class="wc-row" data-id="'+esc(p.id)+'"><div class="wc-name"><b>'+esc(p.name||"—")+'</b><span>'+pr.done+'/'+pr.total+' steps'+(isReady(p)?' · ready':'')+(groupOf(p)?' · '+esc(groupOf(p).name):'')+'</span></div>'+
+          '<div class="wc-plan">'+(items.length?items.map(function(x){ const it=x.it;
+            return '<div class="wc-it'+(it.done?' done':'')+'"><span class="ck">'+(it.done?'✓':'')+'</span><i class="lb" style="background:'+laneColor(it.lane)+'">'+esc(it.lane)+'</i>'+esc(it.what||"Contact")+' <span class="wm">— '+esc(dayName(it.date)+' '+shortDate(it.date))+(it.who?', '+esc(it.who):'')+(x.over?', overdue':'')+'</span></div>';
+          }).join(""):'<div class="wc-none">No plan this week</div>')+'</div></div>';
+      }).join("")+'</div></div>';
   });
-
-  // quarterly plan & progress
-  const cq=curQuarter(), ci=qIdx(cq);
-  const planned=data.filter(function(p){ return p.planQuarter && p.planQuarter!=="Unset"; });
-  const thisQ=planned.filter(function(p){ return p.planQuarter===cq; });
-  const inProg=planned.filter(function(p){ return p.planStatus==="In progress"; });
-  const doneThisQ=data.filter(function(p){ return p.planStatus==="Completed" && quarterOf(p.planDone)===cq; });
-  const overdue=planned.filter(function(p){ const i=qIdx(p.planQuarter); return p.planStatus!=="Completed" && i!==null && ci!==null && i<ci; });
-  html+='<div class="sectlabel">This Quarter — '+cq+'</div><div class="rv-stats">'+
-    '<div class="rv-stat adv"><div class="n">'+thisQ.length+'</div><div class="l">Goals set this quarter</div></div>'+
-    '<div class="rv-stat"><div class="n">'+inProg.length+'</div><div class="l">In progress</div></div>'+
-    '<div class="rv-stat" style="border-left:4px solid var(--ok)"><div class="n">'+doneThisQ.length+'</div><div class="l">Completed this quarter</div></div>'+
-    '<div class="rv-stat out"><div class="n">'+overdue.length+'</div><div class="l">Overdue (past quarters)</div></div>'+
-  '</div>';
-  if(planned.length){
-    const pc=planned.slice().sort(function(a,b){ const d=(qIdx(a.planQuarter)||0)-(qIdx(b.planQuarter)||0); return d||(a.name||"").localeCompare(b.name||""); })
-      .map(function(p){ return '<div class="rv-card" data-id="'+esc(p.id)+'"><div class="rv-name">'+esc(p.name||"—")+' <span style="font-weight:400;color:#6d7180">· '+esc(p.planQuarter)+'</span></div><div class="rv-text">'+esc(p.planGoal||"(no goal set)")+'</div><div style="margin-top:7px">'+statusBadge(p.planStatus)+(p.planStatus==="Completed"&&p.planDone?' <span class="badge b-grey">'+esc(fmtDate(p.planDone))+'</span>':'')+'</div></div>'; });
-    html+='<div class="rv-group"><h3>Quarter Plan ('+planned.length+')</h3>'+pc.join("")+'</div>';
-  }
-
-  // priority groups
-  html+=priorityGroup("Need Priesthood Advancement", advArr, function(p){ return "Office: "+(p.office||"—")+" → "+p.nextOffice+(p.nextSteps?" — "+p.nextSteps:""); });
-  html+=priorityGroup("Need a Temple Ordinance", tmpArr, function(p){
-    const next=(p.nextOrdinance&&p.nextOrdinance!=="None")?p.nextOrdinance:"temple recommend / endowment";
-    return "Next: "+next+". Recommend: "+(p.recommend||"—")+(p.templePrep&&p.templePrep!=="Not Enrolled"?". Temple prep: "+p.templePrep:"");
-  });
-  html+=priorityGroup("Records Moved Out of Ward", outArr, function(p){
-    return (p.newAddress?"New address: "+p.newAddress+". ":"Address not yet located. ")+"Clerk transfer: "+(p.homeTransfer||"Not started")+".";
-  });
-
-  // narration
-  if(flagged.length) html+='<div class="rv-group"><h3>Needs Follow-Up ('+flagged.length+')</h3>'+flagged.map(reviewCard).join("")+'</div>';
-  else html+='<div class="rv-group"><h3>Needs Follow-Up (0)</h3><div class="rv-empty">No outstanding follow-ups. Everyone is accounted for.</div></div>';
-  if(mode==="all") html+='<div class="rv-group"><h3>On Track ('+onTrack.length+')</h3>'+(onTrack.length?onTrack.map(reviewCard).join(""):'<div class="rv-empty">None.</div>')+'</div>';
-
+  if(!used.length) html+='<div class="rv-empty">No one has a next ordinance set yet.</div>';
   $("reviewBody").innerHTML=html;
 }
-$("reviewFilter").addEventListener("change", renderReview);
 $("printBtn").addEventListener("click", function(){ window.print(); });
 $("view-review").addEventListener("click", function(e){ const card=e.target.closest(".rv-card[data-id]"); if(card) openProfile(card.dataset.id); });
 
