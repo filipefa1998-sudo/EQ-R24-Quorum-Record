@@ -1214,6 +1214,8 @@ function renderDash(){
     K("k_m_all","Married — Total",married,""),
     K("k_m_path","Married — On the Path",function(p){ return married(p)&&onPath(p); },"info"),
     K("k_m_notsealed","Married — Not Sealed",marriedNotSealed,"alert"),
+    K("k_m_act_notsealed","Married — Active, Not Sealed to Wife",function(p){ return marriedNotSealed(p)&&isActiveVal(p.activity); },"alert"),
+    K("k_m_less_notsealed","Married — Less-Active, Not Sealed to Wife",function(p){ return marriedNotSealed(p)&&isLessActive(p); },"alert"),
     K("k_m_sealed","Married — Sealed",function(p){ return married(p)&&!!doneOrds(p)["Sealing — Spouse"]; },""),
     K("k_m_sealnext","Married — Sealing Is Next",function(p){ return married(p)&&p.nextOrdinance==="Sealing — Spouse"; },"info"),
     K("k_m_less","Married — Less-Active",function(p){ return married(p)&&lessAct(p); },"alert"),
@@ -1239,6 +1241,9 @@ function renderDash(){
     ["Patriarchal Blessing — Not Yet",cnt(function(p){return p.patriarchalBlessing==="No";}),"info","pbno"],
     ["Patriarchal Blessing — Not Set",cnt(function(p){return !p.patriarchalBlessing;}),"","pbunset"],
     K("k_pb_next","Working Toward a Patriarchal Blessing",function(p){ return p.nextOrdinance==="Patriarchal Blessing"; },"info"),
+    K("k_pb_less_no","Less-Active — No Patriarchal Blessing",function(p){ return isLessActive(p)&&p.patriarchalBlessing==="No"; },"alert"),
+    K("k_pb_less_unset","Less-Active — Blessing Not Set",function(p){ return isLessActive(p)&&!p.patriarchalBlessing; },""),
+    K("k_pb_active_no","Active — No Patriarchal Blessing",function(p){ return isActiveVal(p.activity)&&p.patriarchalBlessing==="No"; },"info"),
     K("k_pb_endowed_no","Endowed — No Patriarchal Blessing",function(p){ return isEndowed(p)&&p.patriarchalBlessing==="No"; },"alert")
   ];
   const priest=OPTS.office.map(function(o){
