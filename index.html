@@ -945,8 +945,9 @@ function contactReason(p){
   if(isLessActive(p)) return p.activity;
   return "";
 }
+function contactSnoozed(p){ const d=daysAgo(p.contactSnooze); return d!==null && d>=0 && d<30; }
 function needsContact(p){
-  if(!onContactList(p)) return false;
+  if(!onContactList(p) || contactSnoozed(p)) return false;
   const lc=lastContact(p); if(!lc) return true; const d=daysAgo(lc); return d!==null && d>STALE_DAYS;
 }
 function isSingle(p){ return !!p.marital && p.marital!=="Married"; }
@@ -1990,7 +1991,7 @@ function renderWeek(){
     const planned={}; items.forEach(function(x){ planned[x.p.id]=1; });
     const gap=scoped().filter(function(p){ return needsContact(p) && !planned[p.id]; });
     if(gap.length) html+='<div class="wkgroup no-print"><h3>Needs contact — nothing planned <span class="cnt">'+gap.length+'</span></h3>'+gap.map(function(p){
-      return '<div class="item over"><div class="ib"><div class="it"><b data-open="'+esc(p.id)+'">'+esc(p.name)+'</b> — '+esc(contactReason(p))+'</div><div class="is">'+esc(lastContact(p)?"Last contact "+fmtDate(lastContact(p)):"No contact logged yet")+(groupOf(p)?' · '+esc(groupOf(p).name):'')+'</div></div><button class="btn gold sm" data-planfor="'+esc(p.id)+'">Plan</button></div>';
+      return '<div class="item over"><div class="ib"><div class="it"><b data-open="'+esc(p.id)+'">'+esc(p.name)+'</b> — '+esc(contactReason(p))+'</div><div class="is">'+esc(lastContact(p)?"Last contact "+fmtDate(lastContact(p)):"No contact logged yet")+(groupOf(p)?' · '+esc(groupOf(p).name):'')+'</div></div><div style="display:flex;gap:6px"><button class="btn gold sm" data-planfor="'+esc(p.id)+'">Plan</button><button class="btn ghost sm" data-rmfor="'+esc(p.id)+'">Remove</button></div></div>';
     }).join("")+'</div>';
   }
   $("weekBody").innerHTML=html;
@@ -2003,6 +2004,7 @@ $("wkPrint").addEventListener("click", function(){ window.print(); });
 $("wkChips").addEventListener("click", function(e){ const b=e.target.closest("[data-mine]"); if(!b) return; weekMine=b.dataset.mine==="1"; lsSet("qor_wkmine",weekMine?"1":"0"); renderWeek(); });
 function planListClick(e){
   const t=e.target;
+  const rm=t.closest("[data-rmfor]"); if(rm){ const p=byId(rm.dataset.rmfor); if(p) openRemoveSheet(p); return true; }
   const pf=t.closest("[data-planfor]"); if(pf){ const p=byId(pf.dataset.planfor); if(p) openPlanSheet(p,null); return true; }
   const row=t.closest(".item[data-iid]");
   if(row){ const p=byId(row.dataset.pid); if(!p) return true;
@@ -2013,6 +2015,20 @@ function planListClick(e){
   return false;
 }
 $("weekBody").addEventListener("click", planListClick);
+function openRemoveSheet(p){
+  const why=onPath(p)?"he is on the ordinance path ("+ordShort(p.nextOrdinance)+")":(p.contactList==="Always include"?"he was added to the contact list":"he is "+(p.activity||"less-active").toLowerCase());
+  openQS("Remove "+p.name+"?",
+    '<p style="font-size:13.5px;color:var(--muted);margin-bottom:14px">He shows here because '+esc(why)+' and has had no contact in 21+ days.</p>'+
+    '<div style="display:grid;gap:10px">'+
+      '<button class="btn ghost" data-rmopt="snooze" style="text-align:left;padding:12px 14px;height:auto"><b>Hide for 30 days</b><br><span style="font-weight:400;font-size:12.5px;color:var(--muted)">Takes him off "Need Contact" for now. He comes back on his own if still not contacted.</span></button>'+
+      '<button class="btn ghost" data-rmopt="off" style="text-align:left;padding:12px 14px;height:auto"><b>Take off the contact list</b><br><span style="font-weight:400;font-size:12.5px;color:var(--muted)">He won\'t be tracked for contacts until you change "Contact list" on his page.'+(onPath(p)?' He stays on the ordinance path.':'')+'</span></button>'+
+    '</div>', null, null, null);
+  $("qsBody").querySelectorAll("[data-rmopt]").forEach(function(b){ b.addEventListener("click", function(){
+    if(b.dataset.rmopt==="snooze"){ patch(p,{contactSnooze:todayStr()}); toast(p.name+" hidden from Need Contact for 30 days"); }
+    else { patch(p,{contactList:"Don't include",contactSnooze:""}); toast(p.name+" taken off the contact list"); }
+    closeQS();
+  }); });
+}
 function togglePlanItem(p,iid){
   const plan=(p.plan||[]).map(function(x){ return Object.assign({},x); });
   const it=plan.find(function(x){ return x.id===iid; }); if(!it) return;
@@ -2128,6 +2144,7 @@ function renderProfile(){
       '<div class="fld"><label>Patriarchal blessing?</label><select id="pf_pb">'+optTags(OPTS.patriarchalBlessing,p.patriarchalBlessing||"")+'</select></div>'+
       '<div class="fld"><label>Contact list</label><select id="pf_cl">'+OPTS.contactList.map(function(o){ return '<option'+(o===(p.contactList||"Auto")?' selected':'')+'>'+o+'</option>'; }).join("")+'</select></div>'+
     '</div>';
+  if(onContactList(p) && contactSnoozed(p)) h+='<div class="stepnote" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">Hidden from Need Contact until '+esc(fmtDate(ymd(addDays(parseD(p.contactSnooze),30))))+'.<button class="btn ghost sm" data-unsnooze="1">Show again</button></div>';
   h+='<div class="lanehint" style="margin-bottom:8px">'+(onContactList(p)?'On the contact list ('+(p.contactList==="Always include"?"added manually":(onPath(p)?"on the ordinance path":"less-active"))+') — he counts toward "Need Contact" after 21 days without a contact.':'Not on the contact list. Set Contact list to "Always include" to track contacts with him.')+'</div>';
   if(endowedSingle(p)) h+='<div class="stepnote">Endowed and '+esc(p.marital.replace("Single — ","single, ").toLowerCase())+' — sealing to a spouse is not suggested. Change marital status if he marries.</div>';
   else if(marriedNotSealed(p) && o!=="Sealing — Spouse") h+='<div class="stepnote">Married but not yet sealed to his wife.</div>';
@@ -2173,6 +2190,7 @@ $("profBody").addEventListener("click", function(e){
   const pa=t.closest("[data-pa]");
   if(pa){ if(pa.dataset.pa==="contact") openContactSheet(p); else if(pa.dataset.pa==="plan") openPlanSheet(p,null); else { profShowAllC=true; renderProfile(); } return; }
   const so=t.closest("[data-setord]"); if(so){ patch(p,{nextOrdinance:so.dataset.setord}); return; }
+  if(t.closest("[data-unsnooze]")){ patch(p,{contactSnooze:""}); toast("Back on Need Contact"); return; }
   const rv=t.closest("[data-rcv]"); if(rv){ toggleReceived(p,rv.dataset.rcv); return; }
   const cd=t.closest("[data-cdel]"); if(cd){ if(confirm("Remove this contact?")) patch(p,{contacts:(p.contacts||[]).filter(function(c){ return c.id!==cd.dataset.cdel; })}); return; }
   if(t.closest(".item[data-iid]")){ planListClick(e); return; }
@@ -2262,7 +2280,7 @@ function renderAgenda(){
   const stale=list.filter(needsContact);
   const planned={}; weekItems(0,list).forEach(function(x){ if(!x.it.done) planned[x.p.id]=1; });
   h+='<div class="agsec"><h3><span class="num">4</span>Needs Contact — Make Assignments</h3><div class="ah">Less-active brethren, those on the ordinance path, and anyone added to the contact list — with no contact in 21+ days. Decide who will reach out and plan it here.</div>'+
-    (stale.length?stale.map(function(p){ return agLine(p,esc(contactReason(p))+' · '+esc(lastContact(p)?'last '+fmtDate(lastContact(p)):'no contact logged')+(planned[p.id]?' · <span class="badge b-ok">planned</span>':''),'<button class="btn gold sm" data-planfor="'+esc(p.id)+'">Plan</button>'); }).join(""):'<div class="agline"><span class="am">Everyone on the contact list has been contacted in the last 21 days.</span></div>')+'</div>';
+    (stale.length?stale.map(function(p){ return agLine(p,esc(contactReason(p))+' · '+esc(lastContact(p)?'last '+fmtDate(lastContact(p)):'no contact logged')+(planned[p.id]?' · <span class="badge b-ok">planned</span>':''),'<button class="btn gold sm" data-planfor="'+esc(p.id)+'">Plan</button><button class="btn ghost sm" data-rmfor="'+esc(p.id)+'">Remove</button>'); }).join(""):'<div class="agline"><span class="am">Everyone on the contact list has been contacted in the last 21 days.</span></div>')+'</div>';
   // assignments
   const wk=weekItems(0,list).filter(function(x){ return !x.it.done; });
   const by={}; wk.forEach(function(x){ const k=x.it.who||"Unassigned"; (by[k]=by[k]||[]).push(x); });
