@@ -558,6 +558,10 @@
           <option value="marriednotsealed">Married — not yet sealed</option>
           <option value="endowedsingle">Endowed &amp; single (never married, divorced, widowed)</option>
           <option value="maritalunset">Marital status not set</option>
+          <option value="contactlist">On the contact list (less-active, on the path, or added)</option>
+          <option value="pbyes">Patriarchal blessing — received</option>
+          <option value="pbno">Patriarchal blessing — not yet</option>
+          <option value="pbunset">Patriarchal blessing — not set</option>
           <option value="pb">Next ordinance: Patriarchal Blessing</option>
           <option value="bapt">Next ordinance: Baptisms (limited-use)</option>
           <option value="flagged">Has follow-up flag</option>
@@ -640,6 +644,7 @@
       <div class="sectlabel">Next Ordinance — Every Step</div><div class="grid" id="cardsNext"></div>
       <div class="sectlabel">Married Brethren</div><div class="grid" id="cardsMarried"></div>
       <div class="sectlabel">Single Brethren</div><div class="grid" id="cardsSingle"></div>
+      <div class="sectlabel">Patriarchal Blessing</div><div class="grid" id="cardsPB"></div>
       <div class="sectlabel">Priesthood Status</div><div class="grid" id="cardsPriest"></div>
       <div class="sectlabel">Roster &amp; Records</div><div class="grid" id="cardsRoster"></div>
       <div class="sectlabel">Temple &amp; Ordinances</div><div class="grid" id="cardsTemple"></div>
@@ -821,6 +826,8 @@ const OPTS = {
   recommend:["Current","Expired","Never Held","N/A"],
   recommendType:["Full","Limited-Use","None"],
   templePrep:["Not Enrolled","Enrolled","Attending","Attended — Not Complete","Completed"],
+  patriarchalBlessing:["Yes","No"],
+  contactList:["Auto","Always include","Don't include"],
   marital:["Married","Single — never married","Single — divorced","Widowed"],
   nextOrdinance:["None","Aaronic Priesthood","Melchizedek Priesthood","Patriarchal Blessing","Temple Recommend — Baptisms for the Dead","Endowment","Sealing — Spouse","Sealing — Family","Other"],
   mission:["Not serving","Currently serving","Recently returned"],
@@ -925,8 +932,21 @@ function peopleNames(){
 }
 function lastContact(p){ let m=""; (p.contacts||[]).forEach(function(c){ if(c.date && c.date>m) m=c.date; }); return m; }
 function onPath(p){ return !!p.nextOrdinance && p.nextOrdinance!=="None"; }
+function isLessActive(p){ return p.activity==="Less-Active"||p.activity==="Inactive"; }
+function onContactList(p){
+  if(p.mission==="Currently serving" || p.boundaries==="No") return false;
+  if(p.contactList==="Always include") return true;
+  if(p.contactList==="Don't include") return false;
+  return onPath(p) || isLessActive(p);
+}
+function contactReason(p){
+  if(onPath(p)) return ordShort(p.nextOrdinance);
+  if(p.contactList==="Always include") return "Added to contact list";
+  if(isLessActive(p)) return p.activity;
+  return "";
+}
 function needsContact(p){
-  if(!onPath(p) || p.mission==="Currently serving" || p.boundaries==="No") return false;
+  if(!onContactList(p)) return false;
   const lc=lastContact(p); if(!lc) return true; const d=daysAgo(lc); return d!==null && d>STALE_DAYS;
 }
 function isSingle(p){ return !!p.marital && p.marital!=="Married"; }
@@ -967,6 +987,8 @@ function doneOrds(p){
   (p.notDone||[]).forEach(function(o){ delete s[o]; });
   (p.done||[]).forEach(function(o){ s[o]=1; });
   if(s["Melchizedek Priesthood"]) s["Aaronic Priesthood"]=1;
+  if(p.patriarchalBlessing==="Yes") s["Patriarchal Blessing"]=1;
+  else if(p.patriarchalBlessing==="No") delete s["Patriarchal Blessing"];
   return s;
 }
 function suggestNext(p){
@@ -1149,7 +1171,7 @@ function renderDash(){
   ];
   // ---- detailed KPI cards (each one opens its own list in Brethren) ----
   function K(id,label,fn,cls){ KF[id]={label:label,fn:fn}; return [label,cnt(fn),cls||"",id]; }
-  const lessAct=function(p){ return p.activity==="Less-Active"||p.activity==="Inactive"; };
+  const lessAct=isLessActive;
   const married=function(p){ return p.marital==="Married"; };
   const single=function(p){ return isSingle(p); };
   const nextC=PATH.concat(["Other"]).map(function(o){
@@ -1178,6 +1200,13 @@ function renderDash(){
     K("k_s_less","Single — Less-Active",function(p){ return single(p)&&lessAct(p); },"alert"),
     K("k_s_actexp","Single — Active, Recommend Expired",function(p){ return single(p)&&isActiveVal(p.activity)&&p.recommend==="Expired"; },"alert"),
     K("k_s_exp","Single — Recommend Expired (all)",function(p){ return single(p)&&p.recommend==="Expired"; },"")
+  ];
+  const pbC=[
+    ["Patriarchal Blessing — Received",cnt(function(p){return !!doneOrds(p)["Patriarchal Blessing"];}),"","pbyes"],
+    ["Patriarchal Blessing — Not Yet",cnt(function(p){return p.patriarchalBlessing==="No";}),"info","pbno"],
+    ["Patriarchal Blessing — Not Set",cnt(function(p){return !p.patriarchalBlessing;}),"","pbunset"],
+    K("k_pb_next","Working Toward a Patriarchal Blessing",function(p){ return p.nextOrdinance==="Patriarchal Blessing"; },"info"),
+    K("k_pb_endowed_no","Endowed — No Patriarchal Blessing",function(p){ return isEndowed(p)&&p.patriarchalBlessing==="No"; },"alert")
   ];
   const priest=OPTS.office.map(function(o){
     return K("k_off_"+o,o==="High Priest"?"High Priests":(o==="Unordained"?"Unordained":o+"s"),function(p){ return p.office===o; },o==="Unordained"||o==="Prospective Elder"?"info":"");
@@ -1209,13 +1238,14 @@ function renderDash(){
     ["Ordinances Completed in "+yr,doneYr+(config.goal?" / "+config.goal:""),"","go:history"],
     ["On the Ordinance Path",cnt(onPath),"info","onpath"],
     ["Ready to Schedule",cnt(isReady),"","ready"],
+    ["On the Contact List",cnt(onContactList),"info","contactlist"],
     ["Need Contact (21+ days)",cnt(needsContact),"alert","stalled"],
     ["No Next Ordinance Set",cnt(function(p){return !onPath(p);}),"","nostep"],
     ["Contacts Logged (30 days)",c30,"info","go:week"],
     ["Contacts This Week (done / planned)",wk.filter(function(x){return x.it.done;}).length+" / "+wk.length,"","go:week"]
   ];
   function fill(id,arr){ $(id).innerHTML=arr.map(function(c){ return '<div class="stat '+c[2]+'" data-filter="'+c[3]+'"><div class="n">'+c[1]+'</div><div class="l">'+c[0]+'</div></div>'; }).join(""); }
-  fill("cardsPath",pathC); fill("cardsNext",nextC); fill("cardsMarried",marC); fill("cardsSingle",sinC); fill("cardsRoster",roster); fill("cardsPriest",priest); fill("cardsTemple",temple); fill("cardsFlags",flags);
+  fill("cardsPath",pathC); fill("cardsNext",nextC); fill("cardsMarried",marC); fill("cardsSingle",sinC); fill("cardsPB",pbC); fill("cardsRoster",roster); fill("cardsPriest",priest); fill("cardsTemple",temple); fill("cardsFlags",flags);
   $("updatedNote").textContent=data.length?(data.length+" brethren on record"):"No brethren entered yet";
 }
 $("view-reports").addEventListener("click", function(e){
@@ -1256,6 +1286,10 @@ function passesFilter(p,f){
     case "endowedsingle": return endowedSingle(p);
     case "ap": return p.nextOrdinance==="Aaronic Priesthood";
     case "maritalunset": return !p.marital;
+    case "contactlist": return onContactList(p);
+    case "pbyes": return !!doneOrds(p)["Patriarchal Blessing"];
+    case "pbno": return p.patriarchalBlessing==="No";
+    case "pbunset": return !p.patriarchalBlessing;
     case "ready": return isReady(p);
     case "onpath": return onPath(p);
     case "nostep": return !onPath(p);
@@ -1429,12 +1463,12 @@ $("csvRosterBtn").addEventListener("click", function(){
   const rows=currentRosterRows();
   if(!rows.length){ alert("No brethren in this section to export."); return; }
   function cell(v){ v=(v==null?"":String(v)); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
-  const head=["Name","Phone","Marital Status","Group","Counselor","Last Contact","Boundaries","Records","Activity","Office","Next Office","Recommend","Recommend Type","Renewal","Temple Prep","Next Ordinance","Steps Done","Target Date","Mission","Calling","Focus 5","Flags","Notes"];
+  const head=["Name","Phone","Marital Status","Patriarchal Blessing","Contact List","Group","Counselor","Last Contact","Boundaries","Records","Activity","Office","Next Office","Recommend","Recommend Type","Renewal","Temple Prep","Next Ordinance","Steps Done","Target Date","Mission","Calling","Focus 5","Flags","Notes"];
   const lines=[head.join(",")].concat(rows.map(function(p){
     const rf=renewalFlag(p), rs=recordsStage(p);
     const fl=computeFlags(p).map(function(x){return x.t;}).join(" • ");
     return [
-      p.name||"", p.phone||"", p.marital||"", (groupOf(p)||{}).name||"", (groupOf(p)||{}).counselor||"", lastContact(p)||"",
+      p.name||"", p.phone||"", p.marital||"", p.patriarchalBlessing||"", (onContactList(p)?"Yes":"No"), (groupOf(p)||{}).name||"", (groupOf(p)||{}).counselor||"", lastContact(p)||"",
       p.boundaries||"", rs.t||"", p.activity||"", p.office||"",
       (needAdvance(p)?p.nextOffice:"") , p.recommend||"", p.recommendType||"",
       rf.t||"", p.templePrep||"", p.nextOrdinance||"", (onPath(p)?progress(p).done+"/"+progress(p).total:""), p.ordTarget||"", p.mission||"",
@@ -1603,7 +1637,7 @@ function area(key,v){ return '<textarea id="m_'+key+'" data-k="'+key+'">'+esc(v|
 function fld(label,inner,full){ return '<div class="fld'+(full?' full':'')+'"><label>'+label+'</label>'+inner+'</div>'; }
 function buildModal(p){
   modalBody.innerHTML=
-    '<div class="wzsec"><div class="secgrid">'+fld("Full Name",txt("name",p.name))+fld("Phone",txt("phone",p.phone))+fld("Calling",'<input type="text" id="m_calling" data-k="calling" list="callingList" placeholder="Type or pick a calling" value="'+esc(p.calling||"")+'">')+fld("Group",groupSelect(p.groupId))+fld("Marital Status",sel("marital",OPTS.marital,p.marital))+fld("Full-Time Mission",sel("mission",OPTS.mission,p.mission))+fld("Ward Mission Calling",sel("wardMission",OPTS.wardMission,p.wardMission))+fld("On the Focus 5 List?",sel("focus5",OPTS.focus5,p.focus5),true)+'</div></div>'+
+    '<div class="wzsec"><div class="secgrid">'+fld("Full Name",txt("name",p.name))+fld("Phone",txt("phone",p.phone))+fld("Calling",'<input type="text" id="m_calling" data-k="calling" list="callingList" placeholder="Type or pick a calling" value="'+esc(p.calling||"")+'">')+fld("Group",groupSelect(p.groupId))+fld("Marital Status",sel("marital",OPTS.marital,p.marital))+fld("Patriarchal Blessing Received?",sel("patriarchalBlessing",OPTS.patriarchalBlessing,p.patriarchalBlessing))+fld("Contact List",sel("contactList",OPTS.contactList,p.contactList||"Auto"))+fld("Full-Time Mission",sel("mission",OPTS.mission,p.mission))+fld("Ward Mission Calling",sel("wardMission",OPTS.wardMission,p.wardMission))+fld("On the Focus 5 List?",sel("focus5",OPTS.focus5,p.focus5),true)+'</div></div>'+
     '<div class="wzsec"><h4>1 · Boundaries</h4><div class="hint">Are they within the ward boundaries?</div><div class="secgrid">'+
       fld("In Ward Boundaries", sel("boundaries",OPTS.boundaries,p.boundaries))+
       '<div class="cond hidden" id="condOut"><div class="secgrid">'+
@@ -1956,7 +1990,7 @@ function renderWeek(){
     const planned={}; items.forEach(function(x){ planned[x.p.id]=1; });
     const gap=scoped().filter(function(p){ return needsContact(p) && !planned[p.id]; });
     if(gap.length) html+='<div class="wkgroup no-print"><h3>Needs contact — nothing planned <span class="cnt">'+gap.length+'</span></h3>'+gap.map(function(p){
-      return '<div class="item over"><div class="ib"><div class="it"><b data-open="'+esc(p.id)+'">'+esc(p.name)+'</b> — '+esc(ordShort(p.nextOrdinance))+'</div><div class="is">'+esc(lastContact(p)?"Last contact "+fmtDate(lastContact(p)):"No contact logged yet")+(groupOf(p)?' · '+esc(groupOf(p).name):'')+'</div></div><button class="btn gold sm" data-planfor="'+esc(p.id)+'">Plan</button></div>';
+      return '<div class="item over"><div class="ib"><div class="it"><b data-open="'+esc(p.id)+'">'+esc(p.name)+'</b> — '+esc(contactReason(p))+'</div><div class="is">'+esc(lastContact(p)?"Last contact "+fmtDate(lastContact(p)):"No contact logged yet")+(groupOf(p)?' · '+esc(groupOf(p).name):'')+'</div></div><button class="btn gold sm" data-planfor="'+esc(p.id)+'">Plan</button></div>';
     }).join("")+'</div>';
   }
   $("weekBody").innerHTML=html;
@@ -2091,7 +2125,10 @@ function renderProfile(){
       '<div class="fld"><label>Target date</label><input type="date" id="pf_target" value="'+esc(p.ordTarget||"")+'"></div>'+
       '<div class="fld"><label>Group</label>'+groupSelect(p.groupId).replace('id="m_groupId" data-k="groupId"','id="pf_group"')+'</div>'+
       '<div class="fld"><label>Marital status</label><select id="pf_marital">'+optTags(OPTS.marital,p.marital||"")+'</select></div>'+
+      '<div class="fld"><label>Patriarchal blessing?</label><select id="pf_pb">'+optTags(OPTS.patriarchalBlessing,p.patriarchalBlessing||"")+'</select></div>'+
+      '<div class="fld"><label>Contact list</label><select id="pf_cl">'+OPTS.contactList.map(function(o){ return '<option'+(o===(p.contactList||"Auto")?' selected':'')+'>'+o+'</option>'; }).join("")+'</select></div>'+
     '</div>';
+  h+='<div class="lanehint" style="margin-bottom:8px">'+(onContactList(p)?'On the contact list ('+(p.contactList==="Always include"?"added manually":(onPath(p)?"on the ordinance path":"less-active"))+') — he counts toward "Need Contact" after 21 days without a contact.':'Not on the contact list. Set Contact list to "Always include" to track contacts with him.')+'</div>';
   if(endowedSingle(p)) h+='<div class="stepnote">Endowed and '+esc(p.marital.replace("Single — ","single, ").toLowerCase())+' — sealing to a spouse is not suggested. Change marital status if he marries.</div>';
   else if(marriedNotSealed(p) && o!=="Sealing — Spouse") h+='<div class="stepnote">Married but not yet sealed to his wife.</div>';
   else if(!p.marital && isEndowed(p)) h+='<div class="stepnote">Set his marital status so the app knows whether sealing to a spouse is next.</div>';
@@ -2145,6 +2182,8 @@ $("profBody").addEventListener("change", function(e){
   if(t.id==="pf_ord"){ patch(p,{nextOrdinance:t.value}); toast("Next ordinance: "+(t.value||"none")); return; }
   if(t.id==="pf_target"){ patch(p,{ordTarget:t.value}); return; }
   if(t.id==="pf_group"){ patch(p,{groupId:t.value}); return; }
+  if(t.id==="pf_pb"){ const f={patriarchalBlessing:t.value}; if(t.value==="Yes"&&p.nextOrdinance==="Patriarchal Blessing"){ f.nextOrdinance="None"; f.ordTarget=""; } patch(p,f); toast("Patriarchal blessing: "+(t.value||"not set")); return; }
+  if(t.id==="pf_cl"){ patch(p,{contactList:t.value}); toast(t.value==="Auto"?"Contact list: automatic (less-active or on the path)":"Contact list: "+t.value.toLowerCase()); return; }
   if(t.id==="pf_marital"){ patch(p,{marital:t.value}); toast("Marital status: "+(t.value||"not set")); return; }
   if(t.dataset.step!==undefined){
     const o=p.nextOrdinance, i=+t.dataset.step, st=stepsFor(o);
@@ -2156,6 +2195,11 @@ $("profBody").addEventListener("change", function(e){
 });
 function toggleReceived(p,o){
   const has=!!doneOrds(p)[o];
+  if(o==="Patriarchal Blessing"){
+    const f={patriarchalBlessing:has?"No":"Yes"};
+    if(!has && p.nextOrdinance===o){ f.nextOrdinance="None"; f.ordTarget=""; }
+    patch(p,f); toast("Patriarchal blessing: "+f.patriarchalBlessing); return;
+  }
   let done=(p.done||[]).filter(function(x){ return x!==o; }), notDone=(p.notDone||[]).filter(function(x){ return x!==o; });
   if(has) notDone.push(o); else done.push(o);
   const f={done:done,notDone:notDone};
@@ -2171,6 +2215,7 @@ function completeOrdinance(p,o,steps){
   const f={steps:steps,done:done,nextOrdinance:"None",ordTarget:""};
   if(o==="Melchizedek Priesthood" && ["Elder","High Priest"].indexOf(p.office)<0){ f.office="Elder"; f.nextOffice="None"; }
   if(o==="Aaronic Priesthood" && (!p.office||p.office==="Unordained")){ f.office="Priest"; }
+  if(o==="Patriarchal Blessing") f.patriarchalBlessing="Yes";
   if(!ledger.some(function(e){ return e.brotherId===p.id && e.milestone===ms && e.date===dt; }))
     writeLedger({brotherId:p.id,name:p.name,milestone:ms,date:dt,by:(auth.currentUser&&auth.currentUser.email)||"",ts:Date.now()});
   const nx=suggestNext(Object.assign({},p,f));
@@ -2216,8 +2261,8 @@ function renderAgenda(){
   // needs contact
   const stale=list.filter(needsContact);
   const planned={}; weekItems(0,list).forEach(function(x){ if(!x.it.done) planned[x.p.id]=1; });
-  h+='<div class="agsec"><h3><span class="num">4</span>Needs Contact — Make Assignments</h3><div class="ah">No contact in 21+ days. Decide who will reach out and plan it here.</div>'+
-    (stale.length?stale.map(function(p){ return agLine(p,esc(ordShort(p.nextOrdinance))+' · '+esc(lastContact(p)?'last '+fmtDate(lastContact(p)):'no contact logged')+(planned[p.id]?' · <span class="badge b-ok">planned</span>':''),'<button class="btn gold sm" data-planfor="'+esc(p.id)+'">Plan</button>'); }).join(""):'<div class="agline"><span class="am">Everyone on the path has been contacted in the last 21 days.</span></div>')+'</div>';
+  h+='<div class="agsec"><h3><span class="num">4</span>Needs Contact — Make Assignments</h3><div class="ah">Less-active brethren, those on the ordinance path, and anyone added to the contact list — with no contact in 21+ days. Decide who will reach out and plan it here.</div>'+
+    (stale.length?stale.map(function(p){ return agLine(p,esc(contactReason(p))+' · '+esc(lastContact(p)?'last '+fmtDate(lastContact(p)):'no contact logged')+(planned[p.id]?' · <span class="badge b-ok">planned</span>':''),'<button class="btn gold sm" data-planfor="'+esc(p.id)+'">Plan</button>'); }).join(""):'<div class="agline"><span class="am">Everyone on the contact list has been contacted in the last 21 days.</span></div>')+'</div>';
   // assignments
   const wk=weekItems(0,list).filter(function(x){ return !x.it.done; });
   const by={}; wk.forEach(function(x){ const k=x.it.who||"Unassigned"; (by[k]=by[k]||[]).push(x); });
