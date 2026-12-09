@@ -178,6 +178,29 @@
   .chbar{flex:1;background:#eceae3;border-radius:5px;height:14px;overflow:hidden}
   .chbar-fill{height:100%;border-radius:5px;min-width:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .chval{flex:0 0 26px;font-size:12px;font-weight:700;color:var(--ink);text-align:left}
+  .gv{background:#fff;border:1px solid var(--line);border-left:6px solid var(--gc);border-radius:15px;padding:16px 18px;margin-bottom:16px;box-shadow:var(--shadow);break-inside:avoid}
+  .gvhead{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+  .gvhead h3{font-family:Georgia,serif;font-size:19px;color:var(--ink);font-weight:600}
+  .gvhead>div:nth-child(2){flex:1}
+  .gvdot{width:14px;height:14px;border-radius:50%;background:var(--gc);box-shadow:0 0 0 5px color-mix(in srgb,var(--gc) 20%,transparent)}
+  .gvsub{font-size:12.5px;color:var(--muted)}
+  .gvsub b{color:var(--ink)}
+  .gvk{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+  .gk{background:#faf7f0;border:1px solid var(--line);border-radius:11px;padding:9px 10px;text-align:left;display:flex;flex-direction:column;gap:2px;cursor:pointer}
+  .gk:hover{background:#f4eedf}
+  .gk b{font-family:Georgia,serif;font-size:21px;color:var(--ink);line-height:1}
+  .gk span{font-size:11px;color:var(--muted);line-height:1.2}
+  .gk.bad b{color:var(--danger)}.gk.good b{color:var(--ok)}.gk.warn b{color:#9a6b12}
+  .gvbar{display:flex;height:20px;border-radius:7px;overflow:hidden;background:#eeeae0}
+  .gvbar i{display:flex;align-items:center;justify-content:center;color:#fff;font-size:10.5px;font-weight:700;font-style:normal;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .gvlist{margin-top:10px}
+  .gvrow{display:grid;grid-template-columns:1fr auto 90px;gap:10px;align-items:center;padding:9px 6px;border-top:1px dashed var(--line);cursor:pointer;border-radius:8px}
+  .gvrow:hover{background:#fdfaf3}
+  .gvn b{color:var(--ink);font-size:14px}
+  .gvn .gvm{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+  .gvc{font-size:12px;color:var(--muted);text-align:right}
+  @media(max-width:760px){ .gvk{grid-template-columns:repeat(2,1fr)} .gvrow{grid-template-columns:1fr auto} .gvc{grid-column:1/-1;text-align:left;margin-top:-4px} }
+  @media(min-width:761px) and (max-width:1000px){ .gvk{grid-template-columns:repeat(3,1fr)} }
   .kgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:10px}
   .kp{box-shadow:var(--shadow);border-radius:15px;padding:16px 18px}
   .kp.wide{grid-column:1/-1}
@@ -593,7 +616,8 @@
     <section class="view" id="view-roster">
       <div class="vhead">
         <h2 class="serif">Brethren</h2>
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <div class="seg no-print" id="rosterMode"><button data-m="list" class="on">List</button><button data-m="groups">By Group</button></div>
           <button class="btn ghost no-print" id="csvRosterBtn">Export CSV (Excel)</button>
           <button class="btn primary no-print" id="printRosterBtn">Print / Save as PDF</button>
           <button class="btn gold no-print" id="addBtn">+ Add Brother</button>
@@ -640,6 +664,7 @@
         <button id="clearColsBtn" class="clearcols no-print">✕ Clear column filters</button>
       </div>
       <div id="rosterPrintHead" class="rv-printhead" style="display:none"></div>
+      <div id="groupView" style="display:none"></div>
       <div class="tablewrap">
         <table>
           <thead><tr>
@@ -1489,6 +1514,7 @@ function ordBadge(p){
 }
 function renderRoster(){
   renderChips();
+  if(rosterMode==="groups"){ applyRosterMode(); return; }
   const rows=baseRosterRows().filter(function(p){ return passesColFilters(p); });
   const body=$("rosterBody");
   if(!rows.length){
@@ -1519,6 +1545,79 @@ function renderRoster(){
       (onPath(p)?ring(pr.done,pr.total,44,5,ordColor(p.nextOrdinance),"#eee8da",pr.done+"/"+pr.total):'')+'</div>';
   }).join("");
 }
+let rosterMode=lsGet("qor_rmode","list");
+function applyRosterMode(){
+  const g=rosterMode==="groups";
+  $("rosterMode").querySelectorAll("button").forEach(function(b){ b.classList.toggle("on",b.dataset.m===rosterMode); });
+  $("groupView").style.display=g?"":"none";
+  document.querySelector("#view-roster .tablewrap").style.display=g?"none":"";
+  $("bcards").style.display=g?"none":"";
+  if(g) renderGroupView();
+}
+$("rosterMode").addEventListener("click", function(e){ const b=e.target.closest("[data-m]"); if(!b) return; rosterMode=b.dataset.m; lsSet("qor_rmode",rosterMode); if(rosterMode==="list"){ renderRoster(); } applyRosterMode(); });
+function groupKpis(arr){
+  const wk=weekItems(0,arr).filter(function(x){return !x.over;}), yr=String(new Date().getFullYear());
+  const ids={}; arr.forEach(function(p){ ids[p.id]=1; });
+  const done=ledger.filter(function(e){ return e.kind!=="meeting" && e.milestone!=="Temple Baptisms Trip" && ids[e.brotherId] && (e.date||"").slice(0,4)===yr; }).length;
+  return [
+    {k:"onpath",l:"On the path",v:arr.filter(onPath).length},
+    {k:"ready",l:"Ready to schedule",v:arr.filter(isReady).length,c:"good"},
+    {k:"stalled",l:"Need contact",v:arr.filter(needsContact).length,c:"bad"},
+    {k:"nostep",l:"Needs next ordinance",v:arr.filter(needsNextOrd).length,c:"warn"},
+    {k:"k_m_notsealed",l:"Married, not sealed",v:arr.filter(marriedNotSealed).length},
+    {k:"pbno",l:"No patriarchal blessing",v:arr.filter(function(p){return p.patriarchalBlessing==="No";}).length},
+    {k:"k_s_less",l:"Less-active",v:arr.filter(isLessActive).length},
+    {k:"recinactive",l:"Recommend not current",v:arr.filter(function(p){return passesFilter(p,"recinactive");}).length},
+    {k:"go:week",l:"Contacts this week",v:wk.filter(function(x){return x.it.done;}).length+"/"+wk.length},
+    {k:"go:history",l:"Ordinances in "+yr,v:done,c:"good"}
+  ];
+}
+function renderGroupView(){
+  const q=$("search").value.trim().toLowerCase(), f=$("filter").value;
+  const list=[{id:"__none",name:"Unassigned",counselor:"",color:"#9aa0ad"}];
+  let groups=config.groups.concat(list);
+  if(curGroup==="mine") groups=config.groups.filter(function(g){ return myGroupIds().indexOf(g.id)>=0; });
+  else if(curGroup==="none") groups=list;
+  else if(curGroup!=="all") groups=config.groups.filter(function(g){ return g.id===curGroup; });
+  let h='';
+  if(!config.groups.length) h+='<div class="stepnote">No groups yet. Create them in <b>Settings → Groups &amp; Assignments</b>.</div>';
+  // comparison chart
+  if(config.groups.length>1 && curGroup==="all"){
+    const leg=[{t:"Ready",c:"#3f7d5a"},{t:"In progress",c:"#b0893a"},{t:"Need contact",c:"#b85c5c"},{t:"Not on path",c:"#d9cfb8"}];
+    h+='<div class="charts">'+
+      stackChart("Groups Compared — Ordinance Path",leg,groups.map(function(g){ const a=data.filter(function(p){ return g.id==="__none"?!groupOf(p):p.groupId===g.id; }); const rd=a.filter(isReady).length, nc=a.filter(function(p){return onPath(p)&&!isReady(p)&&needsContact(p);}).length, op=a.filter(onPath).length; return {label:g.name,parts:[rd,op-rd-nc,nc,a.length-op]}; }).filter(function(r){ return r.parts.reduce(function(t,x){return t+x;},0)>0; }))+
+      stackChart("Groups Compared — Contacts This Week",[{t:"Done",c:"#3f7d5a"},{t:"Still to do",c:"#d9cfb8"}],groups.map(function(g){ const a=data.filter(function(p){ return g.id==="__none"?!groupOf(p):p.groupId===g.id; }); const w=weekItems(0,a).filter(function(x){return !x.over;}); const d=w.filter(function(x){return x.it.done;}).length; return {label:g.name,parts:[d,w.length-d]}; }).filter(function(r){ return r.parts[0]+r.parts[1]>0; }))+
+    '</div>';
+  }
+  groups.forEach(function(g){
+    const all=data.filter(function(p){ return g.id==="__none"?!groupOf(p):p.groupId===g.id; });
+    if(g.id==="__none" && !all.length) return;
+    const shown=all.filter(function(p){ return passesFilter(p,f) && (!q||(p.name||"").toLowerCase().indexOf(q)>=0); });
+    const ks=groupKpis(all);
+    const used=PATH.concat(["Other"]).filter(function(o){ return all.some(function(p){return p.nextOrdinance===o;}); });
+    const totP=all.filter(onPath).length||1;
+    h+='<div class="gv" style="--gc:'+esc(g.color)+'"><div class="gvhead"><div class="gvdot"></div><div><h3>'+esc(g.name)+'</h3><div class="gvsub">'+(g.counselor?'Counselor: <b>'+esc(g.counselor)+'</b> · ':'')+all.length+' brethren</div></div>'+
+      (g.id!=="__none"?'<button class="btn ghost sm no-print" data-gfocus="'+esc(g.id)+'">Show only this group</button>':'')+'</div>'+
+      '<div class="gvk">'+ks.map(function(k){ return '<button class="gk '+(k.c||'')+'" data-gk="'+esc(k.k)+'" data-g="'+esc(g.id)+'"><b>'+k.v+'</b><span>'+esc(k.l)+'</span></button>'; }).join("")+'</div>'+
+      (used.length?'<div class="gvbar">'+used.map(function(o){ const n=all.filter(function(p){return p.nextOrdinance===o;}).length; return '<i title="'+esc(ordShort(o))+': '+n+'" style="width:'+(n/totP*100)+'%;background:'+ordColor(o)+'">'+(n/totP>.08?n:'')+'</i>'; }).join("")+'</div><div class="legend inline" style="margin:6px 0 4px">'+used.map(function(o){ return '<div><i style="background:'+ordColor(o)+'"></i>'+esc(ordShort(o))+'</div>'; }).join("")+'</div>':'')+
+      '<div class="gvlist">'+(shown.length?shown.map(function(p){
+        const pr=progress(p), nc=needsContact(p);
+        return '<div class="gvrow" data-id="'+esc(p.id)+'"><div class="gvn"><b>'+esc(p.name||"—")+'</b> '+maritalTag(p)+'<span class="gvm">'+esc([p.office,p.activity].filter(Boolean).join(" · "))+'</span></div>'+
+          '<div class="gvo">'+ordBadge(p)+'</div><div class="gvc '+(nc?'stale':'')+'">'+(onContactList(p)?esc(contactText(p)):'<span style="color:#b5ad98">—</span>')+'</div></div>';
+      }).join(""):'<div class="lane-empty">'+(all.length?'No one in this group matches the current filter.':'No brethren assigned yet.')+'</div>')+'</div></div>';
+  });
+  $("groupView").innerHTML=h;
+}
+$("groupView").addEventListener("click", function(e){
+  const t=e.target;
+  const gf=t.closest("[data-gfocus]"); if(gf){ curGroup=gf.dataset.gfocus; lsSet("qor_group",curGroup); renderAll(); return; }
+  const k=t.closest("[data-gk]");
+  if(k){ const gid=k.dataset.g, f=k.dataset.gk;
+    curGroup=gid==="__none"?"none":gid; lsSet("qor_group",curGroup);
+    if(f.indexOf("go:")===0){ renderAll(); gotoView(f.slice(3)); return; }
+    $("filter").value=f; rosterMode="list"; lsSet("qor_rmode","list"); renderAll(); applyRosterMode(); window.scrollTo(0,0); return; }
+  const r=t.closest(".gvrow[data-id]"); if(r) openProfile(r.dataset.id);
+});
 $("bcards").addEventListener("click", function(e){ const c=e.target.closest(".bcard[data-id]"); if(c) openProfile(c.dataset.id); });
 $("search").addEventListener("input", renderRoster);
 $("filter").addEventListener("change", renderRoster);
