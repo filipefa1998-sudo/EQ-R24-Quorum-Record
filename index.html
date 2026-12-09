@@ -552,7 +552,7 @@
           <option value="stalled">Needs contact (21+ days or none)</option>
           <option value="ready">Ready to schedule</option>
           <option value="onpath">On the ordinance path</option>
-          <option value="nostep">No next ordinance set</option>
+          <option value="nostep">Needs a next ordinance</option>
           <option value="ap">Next ordinance: Aaronic Priesthood</option>
           <option value="mp">Next ordinance: Melchizedek Priesthood</option>
           <option value="marriednotsealed">Married — not yet sealed</option>
@@ -997,6 +997,11 @@ function suggestNext(p){
   for(let i=0;i<PATH.length;i++){ const o=PATH[i]; if(o==="Sealing — Family") continue; if(o==="Sealing — Spouse" && isSingle(p)) continue; if(!d[o]) return o; }
   return "";
 }
+function needsNextOrd(p){
+  if(onPath(p) || p.boundaries==="No" || p.mission==="Currently serving") return false;
+  const d=daysAgo(p.suggestSnooze); if(d!==null && d>=0 && d<=30) return false;
+  return !!suggestNext(p);
+}
 function nextPlanned(p){
   const open=(p.plan||[]).filter(function(x){ return !x.done && x.date; }).sort(function(a,b){ return a.date.localeCompare(b.date); });
   return open[0]||null;
@@ -1177,7 +1182,7 @@ function renderDash(){
   const single=function(p){ return isSingle(p); };
   const nextC=PATH.concat(["Other"]).map(function(o){
     return K("k_next_"+o,o==="Temple Recommend — Baptisms for the Dead"?"Temple Baptisms (limited-use)":o,function(p){ return p.nextOrdinance===o; },o===ANYTIME?"":"info");
-  }).concat([K("k_next_none","No Next Ordinance Set",function(p){ return !onPath(p); },"")]);
+  }).concat([K("k_next_none","Needs a Next Ordinance",needsNextOrd,"alert")]);
   const marC=[
     K("k_m_all","Married — Total",married,""),
     K("k_m_path","Married — On the Path",function(p){ return married(p)&&onPath(p); },"info"),
@@ -1241,7 +1246,7 @@ function renderDash(){
     ["Ready to Schedule",cnt(isReady),"","ready"],
     ["On the Contact List",cnt(onContactList),"info","contactlist"],
     ["Need Contact (21+ days)",cnt(needsContact),"alert","stalled"],
-    ["No Next Ordinance Set",cnt(function(p){return !onPath(p);}),"","nostep"],
+    ["Needs a Next Ordinance",cnt(needsNextOrd),"alert","nostep"],
     ["Contacts Logged (30 days)",c30,"info","go:week"],
     ["Contacts This Week (done / planned)",wk.filter(function(x){return x.it.done;}).length+" / "+wk.length,"","go:week"]
   ];
@@ -1293,7 +1298,7 @@ function passesFilter(p,f){
     case "pbunset": return !p.patriarchalBlessing;
     case "ready": return isReady(p);
     case "onpath": return onPath(p);
-    case "nostep": return !onPath(p);
+    case "nostep": return needsNextOrd(p);
     case "mp": return p.nextOrdinance==="Melchizedek Priesthood";
     case "pb": return p.nextOrdinance==="Patriarchal Blessing";
     case "bapt": return p.nextOrdinance==="Temple Recommend — Baptisms for the Dead";
@@ -1422,7 +1427,7 @@ function renderRoster(){
 $("bcards").addEventListener("click", function(e){ const c=e.target.closest(".bcard[data-id]"); if(c) openProfile(c.dataset.id); });
 $("search").addEventListener("input", renderRoster);
 $("filter").addEventListener("change", renderRoster);
-const CHIP_DEFS=[["all","All"],["stalled","Needs contact"],["ready","Ready to schedule"],["ap","Aaronic"],["mp","Melchizedek"],["endow","Endowment"],["sealing","Sealing"],["marriednotsealed","Married, not sealed"],["endowedsingle","Endowed & single"],["recinactive","Needs recommend"],["flagged","Flagged"],["nostep","No next step"]];
+const CHIP_DEFS=[["all","All"],["stalled","Needs contact"],["ready","Ready to schedule"],["ap","Aaronic"],["mp","Melchizedek"],["endow","Endowment"],["sealing","Sealing"],["marriednotsealed","Married, not sealed"],["endowedsingle","Endowed & single"],["recinactive","Needs recommend"],["flagged","Flagged"],["nostep","Needs next ordinance"]];
 function renderChips(){
   const f=$("filter").value;
   const pool=data.filter(inCurGroup);
@@ -1911,7 +1916,7 @@ function renderPath(){
   }).join("")+'</div>':'';
   // needs a next step
   const snoozeOk=function(p){ const d=daysAgo(p.suggestSnooze); return d===null || d>30; };
-  const ns=list.filter(function(p){ return !onPath(p) && p.boundaries!=="No" && p.mission!=="Currently serving" && suggestNext(p) && snoozeOk(p); });
+  const ns=list.filter(needsNextOrd);
   $("nextStepWrap").innerHTML=ns.length?'<div class="sectlabel">Needs a Next Ordinance ('+ns.length+')</div><div class="nextstep">'+ns.slice(0,ns.length>8&&!nsAll?8:ns.length).map(function(p){
     const s=suggestNext(p);
     return '<div class="nscard"><div class="nm2" data-open="'+esc(p.id)+'">'+esc(p.name||"—")+'</div><div class="sg">Suggested next: <b>'+esc(ordShort(s))+'</b></div><div class="row2"><button class="btn gold sm" data-set="'+esc(p.id)+'" data-ord="'+esc(s)+'">Set as next</button><button class="btn ghost sm" data-open="'+esc(p.id)+'">Choose…</button><button class="btn ghost sm" data-snooze="'+esc(p.id)+'">Not now</button></div></div>';
