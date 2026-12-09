@@ -178,6 +178,30 @@
   .chbar{flex:1;background:#eceae3;border-radius:5px;height:14px;overflow:hidden}
   .chbar-fill{height:100%;border-radius:5px;min-width:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .chval{flex:0 0 26px;font-size:12px;font-weight:700;color:var(--ink);text-align:left}
+  .kgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:10px}
+  .kp{box-shadow:var(--shadow);border-radius:15px;padding:16px 18px}
+  .kp.wide{grid-column:1/-1}
+  .kp .chtitle{font-size:12.5px;margin-bottom:12px}
+  .krow{display:grid;grid-template-columns:minmax(120px,42%) 1fr 54px;gap:10px;align-items:center;padding:5px 6px;margin:0 -6px;border-radius:8px;cursor:pointer}
+  .krow:hover{background:#faf6ec}
+  .krow .kl{font-size:12.5px;color:var(--text);line-height:1.25}
+  .krow .kb{background:#eeeae0;border-radius:6px;height:16px;overflow:hidden}
+  .krow .kb i{display:block;height:100%;border-radius:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact;transition:width .4s}
+  .krow .kv{font-weight:700;color:var(--ink);font-size:14px;font-family:Georgia,serif;display:flex;flex-direction:column;line-height:1.05}
+  .krow .kv small{font-family:-apple-system,sans-serif;font-size:10px;color:var(--muted);font-weight:600}
+  .ktotal{background:#f7f2e6;border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:13px;color:var(--text);cursor:pointer}
+  .ktotal b{font-family:Georgia,serif;font-size:20px;color:var(--ink);margin-right:3px}
+  .ktotal span{display:block;font-size:11px;color:var(--muted)}
+  .kpath{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center}
+  .krings{display:flex;flex-direction:column;gap:14px}
+  .kring{display:flex;align-items:center;gap:14px;cursor:pointer;padding:6px;border-radius:12px}
+  .kring:hover{background:#faf6ec}
+  .krl{font-weight:700;color:var(--ink);font-size:14px;max-width:170px}
+  .krs{font-size:12px;color:var(--muted);margin-top:2px}
+  .kleg{cursor:pointer;border-radius:6px;padding:2px 4px;margin:0 -4px}
+  .kleg:hover{background:#faf6ec}
+  @media(max-width:900px){ .kgrid{grid-template-columns:1fr} .kpath{grid-template-columns:1fr} .krings{flex-direction:row;flex-wrap:wrap} }
+  @media print{ .kgrid{grid-template-columns:1fr 1fr} .kp{box-shadow:none;border:1px solid #ccc;break-inside:avoid} .kp.wide{grid-column:1/-1} }
   .donutrow{display:flex;align-items:center;gap:16px}
   .donut{width:130px;height:130px;flex:0 0 130px}
   .donut .dn{font-family:Georgia,serif;font-size:26px;font-weight:700;fill:var(--ink)}
@@ -667,15 +691,17 @@
       </div>
       <div class="hintline no-print">Whole-quorum numbers for the presidency and ward council. Tap any card to open that list of brethren; tap a name to open his page.</div>
       <div id="reviewHeader" class="rv-printhead"></div>
-      <div class="sectlabel">Ordinance Path</div><div class="grid" id="cardsPath"></div>
-      <div class="sectlabel">Next Ordinance — Every Step</div><div class="grid" id="cardsNext"></div>
-      <div class="sectlabel">Married Brethren</div><div class="grid" id="cardsMarried"></div>
-      <div class="sectlabel">Single Brethren</div><div class="grid" id="cardsSingle"></div>
-      <div class="sectlabel">Patriarchal Blessing</div><div class="grid" id="cardsPB"></div>
-      <div class="sectlabel">Priesthood Status</div><div class="grid" id="cardsPriest"></div>
-      <div class="sectlabel">Roster &amp; Records</div><div class="grid" id="cardsRoster"></div>
-      <div class="sectlabel">Temple &amp; Ordinances</div><div class="grid" id="cardsTemple"></div>
-      <div class="sectlabel">Flags &amp; Follow-Up</div><div class="grid" id="cardsFlags"></div>
+      <div class="kgrid">
+        <div class="chartwrap kp wide"><div class="chtitle">Ordinance Path</div><div id="cardsPath"></div></div>
+        <div class="chartwrap kp"><div class="chtitle">Next Ordinance — Every Step</div><div id="cardsNext"></div></div>
+        <div class="chartwrap kp"><div class="chtitle">Patriarchal Blessing</div><div id="cardsPB"></div></div>
+        <div class="chartwrap kp"><div class="chtitle">Married Brethren</div><div id="cardsMarried"></div></div>
+        <div class="chartwrap kp"><div class="chtitle">Single Brethren</div><div id="cardsSingle"></div></div>
+        <div class="chartwrap kp"><div class="chtitle">Priesthood Status</div><div id="cardsPriest"></div></div>
+        <div class="chartwrap kp"><div class="chtitle">Temple &amp; Ordinances</div><div id="cardsTemple"></div></div>
+        <div class="chartwrap kp"><div class="chtitle">Roster &amp; Records</div><div id="cardsRoster"></div></div>
+        <div class="chartwrap kp"><div class="chtitle">Flags &amp; Follow-Up</div><div id="cardsFlags"></div></div>
+      </div>
       <div class="sectlabel" style="margin-top:30px">Ward Council Report</div>
       <div id="reviewBody"></div>
       <span class="note no-print" id="updatedNote" style="display:block;margin-top:10px;font-size:12px;color:var(--muted)"></span>
@@ -1282,12 +1308,49 @@ function renderDash(){
     ["Contacts Logged (30 days)",c30,"info","go:week"],
     ["Contacts This Week (done / planned)",wk.filter(function(x){return x.it.done;}).length+" / "+wk.length,"","go:week"]
   ];
-  function fill(id,arr){ $(id).innerHTML=arr.map(function(c){ return '<div class="stat '+c[2]+'" data-filter="'+c[3]+'"><div class="n">'+c[1]+'</div><div class="l">'+c[0]+'</div></div>'; }).join(""); }
-  fill("cardsPath",pathC); fill("cardsNext",nextC); fill("cardsMarried",marC); fill("cardsSingle",sinC); fill("cardsPB",pbC); fill("cardsRoster",roster); fill("cardsPriest",priest); fill("cardsTemple",temple); fill("cardsFlags",flags);
+  const CLS={alert:"#b85c5c",info:"#365a8c","":"#b0893a"};
+  function bars(arr,opt){
+    opt=opt||{};
+    let total=null, rows=arr;
+    if(opt.totalFirst){ total=arr[0]; rows=arr.slice(1); }
+    const max=total?Math.max(1,+total[1]):Math.max(1,Math.max.apply(null,rows.map(function(c){return +c[1]||0;})));
+    let h='';
+    if(total) h+='<div class="ktotal" data-filter="'+total[3]+'"><b>'+total[1]+'</b> '+esc(total[0].replace(/ — Total$/,"").toLowerCase())+' brethren <span>Bars show share of this total</span></div>';
+    h+=rows.map(function(c){
+      const v=+c[1]||0, pct=Math.round(v/max*100), col=(opt.colors&&opt.colors[c[3]])||CLS[c[2]]||CLS[""];
+      const lbl=opt.strip?c[0].replace(opt.strip,""):c[0];
+      return '<div class="krow" data-filter="'+c[3]+'"><div class="kl">'+esc(lbl)+'</div><div class="kb"><i style="width:'+Math.max(pct,v?3:0)+'%;background:'+col+'"></i></div><div class="kv">'+v+(total&&v?'<small>'+pct+'%</small>':'')+'</div></div>';
+    }).join("");
+    return h;
+  }
+  function ringBox(done,total,label,sub,go,color){
+    return '<div class="kring" data-filter="'+go+'">'+ring(done,total||Math.max(done,1),104,11,color,"#eee8da",total?(done+"/"+total):String(done))+'<div><div class="krl">'+esc(label)+'</div><div class="krs">'+esc(sub)+'</div></div></div>';
+  }
+  // ordinance path: rings + bars
+  const goalN=config.goal||0, wkDone=wk.filter(function(x){return x.it.done;}).length;
+  $("cardsPath").innerHTML='<div class="kpath"><div class="krings">'+
+      ringBox(doneYr,goalN,"Ordinances completed in "+yr,goalN?Math.round(doneYr/goalN*100)+"% of the yearly goal":"Set a goal in Settings","go:history","#b0893a")+
+      ringBox(wkDone,wk.length,"Contacts this week",wk.length?(wk.length-wkDone)+" still to do":"Nothing planned yet","go:week","#3f7d5a")+
+    '</div><div class="kpbars">'+bars(pathC.slice(1,pathC.length-1))+'</div></div>';
+  // next ordinance colored by ordinance
+  const nc={}; PATH.concat(["Other"]).forEach(function(o){ nc["k_next_"+o]=ordColor(o); });
+  $("cardsNext").innerHTML=bars(nextC,{colors:nc});
+  // patriarchal blessing: donut + bars
+  $("cardsPB").innerHTML=donutChart("",[
+      {label:"Received",value:+pbC[0][1],color:"#3f7d5a",f:"pbyes"},
+      {label:"Not yet",value:+pbC[1][1],color:"#b85c5c",f:"pbno"},
+      {label:"Not set",value:+pbC[2][1],color:"#d9cfb8",f:"pbunset"}],"brethren").replace('<div class="chartwrap"><div class="chtitle"></div>','<div>')+
+    '<div style="margin-top:12px">'+bars(pbC.slice(3))+'</div>';
+  $("cardsMarried").innerHTML=bars(marC,{totalFirst:true,strip:/^Married — /});
+  $("cardsSingle").innerHTML=bars(sinC,{totalFirst:true,strip:/^Single — /});
+  $("cardsPriest").innerHTML=bars(priest);
+  $("cardsTemple").innerHTML=bars(temple);
+  $("cardsRoster").innerHTML=bars(roster);
+  $("cardsFlags").innerHTML=bars(flags);
   $("updatedNote").textContent=data.length?(data.length+" brethren on record"):"No brethren entered yet";
 }
 $("view-reports").addEventListener("click", function(e){
-  const card=e.target.closest(".stat[data-filter]");
+  const card=e.target.closest(".stat[data-filter],.krow[data-filter],.ktotal[data-filter],.kring[data-filter],.kleg[data-filter]");
   if(card){ const f=card.dataset.filter; if(f.indexOf("go:")===0){ gotoView(f.slice(3)); return; } gotoView("roster"); $("filter").value=f; renderRoster(); return; }
   const rc=e.target.closest(".rv-card[data-id],.wc-row[data-id]"); if(rc) openProfile(rc.dataset.id);
 });
@@ -1586,7 +1649,7 @@ function donutChart(title,rows,center){
   if(!tot) segs='<circle cx="75" cy="75" r="'+R+'" fill="none" stroke="#eceae3" stroke-width="22"/>';
   return '<div class="chartwrap"><div class="chtitle">'+title+'</div><div class="donutrow"><svg viewBox="0 0 150 150" class="donut">'+segs+
     '<text x="75" y="70" text-anchor="middle" class="dn">'+tot+'</text><text x="75" y="90" text-anchor="middle" class="dl">'+esc(center||"total")+'</text></svg>'+
-    '<div class="legend">'+rows.filter(function(r){return r.value>0;}).map(function(r){ return '<div><i style="background:'+r.color+'"></i>'+esc(r.label)+'<b>'+r.value+'</b></div>'; }).join("")+(tot?'':'<div style="color:var(--muted)">No data yet</div>')+'</div></div></div>';
+    '<div class="legend">'+rows.filter(function(r){return r.value>0;}).map(function(r){ return '<div'+(r.f?' class="kleg" data-filter="'+r.f+'"':'')+'><i style="background:'+r.color+'"></i>'+esc(r.label)+'<b>'+r.value+'</b></div>'; }).join("")+(tot?'':'<div style="color:var(--muted)">No data yet</div>')+'</div></div></div>';
 }
 function pctChart(title,rows){
   let h='<div class="chartwrap"><div class="chtitle">'+title+'</div>';
